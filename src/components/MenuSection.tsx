@@ -10,11 +10,12 @@ import {
   getLocalizedProduct,
   type Translations,
 } from '../i18n/translations';
-import type { Locale, Product, ProductCategory } from '../types';
+import type { Currency, Locale, Product, ProductCategory } from '../types';
 
 interface MenuSectionProps {
   catalog: Product[];
   locale: Locale;
+  currency: Currency;
   isOwner: boolean;
   t: Translations['menu'];
   onAddToCart: (productId: string, qty: number) => void;
@@ -27,6 +28,7 @@ type CategoryFilter = 'Todos' | ProductCategory;
 interface ProductCardProps {
   product: Product;
   locale: Locale;
+  currency: Currency;
   isOwner: boolean;
   t: Translations['menu'];
   onAddToCart: (productId: string, qty: number) => void;
@@ -36,6 +38,7 @@ interface ProductCardProps {
 function ProductCard({
   product,
   locale,
+  currency,
   isOwner,
   t,
   onAddToCart,
@@ -127,7 +130,7 @@ function ProductCard({
               {hasPrice ? t.priceLabel : t.valueLabel}
             </span>
             <span className="font-display tabular-nums text-[1.65rem] leading-none text-[#a23e1e]">
-              {hasPrice ? formatMoney(product.price) : t.onRequest}
+              {hasPrice ? formatMoney(product.price, currency, locale) : t.onRequest}
             </span>
           </div>
 
@@ -192,6 +195,7 @@ function ProductCard({
 export function MenuSection({
   catalog,
   locale,
+  currency,
   isOwner,
   t,
   onAddToCart,
@@ -311,6 +315,7 @@ export function MenuSection({
                 key={item.id}
                 product={item}
                 locale={locale}
+                currency={currency}
                 isOwner={isOwner}
                 t={t}
                 onAddToCart={onAddToCart}

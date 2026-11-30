@@ -1,22 +1,26 @@
 import { useEffect, useState } from 'react';
-import { Globe, Menu, ShoppingBag, X } from 'lucide-react';
+import { Coins, Globe, Menu, ShoppingBag, X } from 'lucide-react';
 import { BRAND_IMAGES } from '../data/catalog';
 import type { Translations } from '../i18n/translations';
-import type { Locale } from '../types';
+import type { Currency, Locale } from '../types';
 
 interface HeaderProps {
   cartCount: number;
   locale: Locale;
+  currency: Currency;
   t: Translations['nav'];
   onChangeLocale: (locale: Locale) => void;
+  onChangeCurrency: (currency: Currency) => void;
   onOpenCart: () => void;
 }
 
 export function Header({
   cartCount,
   locale,
+  currency,
   t,
   onChangeLocale,
+  onChangeCurrency,
   onOpenCart,
 }: HeaderProps) {
   const [scrolled, setScrolled] = useState(false);
@@ -112,16 +116,49 @@ export function Header({
             </button>
             <button
               type="button"
-              onClick={() => onChangeLocale('pt')}
-              aria-pressed={locale === 'pt'}
-              title="Português (Brasil)"
+              onClick={() => onChangeLocale('en')}
+              aria-pressed={locale === 'en'}
+              title="English"
               className={`whitespace-nowrap rounded-[2px] px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors duration-150 ${
-                locale === 'pt'
+                locale === 'en'
                   ? 'bg-[#f5a623] text-[#23190e]'
                   : 'text-[#eee7dd] hover:text-[#f5a623]'
               }`}
             >
-              PT-BR
+              EN
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label={t.currencyLabel}
+            className="inline-flex shrink-0 items-center gap-0.5 rounded-[3px] border border-white/15 bg-[#211d1a] p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => onChangeCurrency('EUR')}
+              aria-pressed={currency === 'EUR'}
+              title="Euro (€)"
+              className={`whitespace-nowrap rounded-[2px] px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors duration-150 ${
+                currency === 'EUR'
+                  ? 'bg-[#f5a623] text-[#23190e]'
+                  : 'text-[#eee7dd] hover:text-[#f5a623]'
+              }`}
+            >
+              €
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeCurrency('USD')}
+              aria-pressed={currency === 'USD'}
+              title="US Dollar ($)"
+              className={`whitespace-nowrap rounded-[2px] px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.06em] transition-colors duration-150 ${
+                currency === 'USD'
+                  ? 'bg-[#f5a623] text-[#23190e]'
+                  : 'text-[#eee7dd] hover:text-[#f5a623]'
+              }`}
+            >
+              $
             </button>
           </div>
         </nav>
@@ -149,16 +186,16 @@ export function Header({
             </button>
             <button
               type="button"
-              onClick={() => onChangeLocale('pt')}
-              aria-pressed={locale === 'pt'}
-              title="Português (Brasil)"
+              onClick={() => onChangeLocale('en')}
+              aria-pressed={locale === 'en'}
+              title="English"
               className={`whitespace-nowrap rounded-[2px] px-2 py-1.5 text-[11px] font-extrabold uppercase tracking-[0.05em] transition-colors duration-150 ${
-                locale === 'pt'
+                locale === 'en'
                   ? 'bg-[#f5a623] text-[#23190e]'
                   : 'text-[#eee7dd] hover:text-[#f5a623]'
               }`}
             >
-              PT
+              EN
             </button>
           </div>
 
@@ -229,15 +266,52 @@ export function Header({
                 </button>
                 <button
                   type="button"
-                  onClick={() => onChangeLocale('pt')}
-                  aria-pressed={locale === 'pt'}
+                  onClick={() => onChangeLocale('en')}
+                  aria-pressed={locale === 'en'}
                   className={`whitespace-nowrap rounded-[2px] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-colors ${
-                    locale === 'pt'
+                    locale === 'en'
                       ? 'bg-[#f5a623] text-[#23190e]'
                       : 'text-[#eee7dd] hover:text-[#f5a623]'
                   }`}
                 >
-                  Português (BR)
+                  English
+                </button>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-4">
+              <span className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.1em] text-[#c1b9ae]">
+                <Coins className="h-4 w-4 text-[#f5a623]" aria-hidden="true" />
+                <span>{t.currencyLabel}</span>
+              </span>
+              <div
+                role="group"
+                aria-label={t.currencyLabel}
+                className="inline-flex items-center gap-1 rounded-[3px] border border-white/15 bg-[#211d1a] p-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => onChangeCurrency('EUR')}
+                  aria-pressed={currency === 'EUR'}
+                  className={`whitespace-nowrap rounded-[2px] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-colors ${
+                    currency === 'EUR'
+                      ? 'bg-[#f5a623] text-[#23190e]'
+                      : 'text-[#eee7dd] hover:text-[#f5a623]'
+                  }`}
+                >
+                  € EUR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onChangeCurrency('USD')}
+                  aria-pressed={currency === 'USD'}
+                  className={`whitespace-nowrap rounded-[2px] px-3 py-1.5 text-xs font-extrabold uppercase tracking-[0.06em] transition-colors ${
+                    currency === 'USD'
+                      ? 'bg-[#f5a623] text-[#23190e]'
+                      : 'text-[#eee7dd] hover:text-[#f5a623]'
+                  }`}
+                >
+                  $ USD
                 </button>
               </div>
             </div>

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { formatMoney, getLocalDateKey, RESTAURANT_TABLES } from '../data/catalog';
 import type { Translations } from '../i18n/translations';
-import type { Locale, OrderMode, OrderRecord } from '../types';
+import type { Currency, Locale, OrderMode, OrderRecord } from '../types';
 
 export interface OccupiedTableInfo {
   tableNumber: string;
@@ -27,6 +27,7 @@ export interface OccupiedTableInfo {
 
 interface CashierPanelProps {
   locale: Locale;
+  currency: Currency;
   orders: OrderRecord[];
   occupiedTables: Record<string, OccupiedTableInfo>;
   t: Translations['cashier'];
@@ -40,6 +41,7 @@ type StatusFilter = 'all' | 'pendente' | 'pago';
 
 export function CashierPanel({
   locale,
+  currency,
   orders,
   occupiedTables,
   t,
@@ -119,7 +121,7 @@ export function CashierPanel({
 
   const formatTime = (iso: string) => {
     try {
-      return new Date(iso).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'pt-BR', {
+      return new Date(iso).toLocaleTimeString(locale === 'it' ? 'it-IT' : 'en-US', {
         hour: '2-digit',
         minute: '2-digit',
       });
@@ -135,21 +137,21 @@ export function CashierPanel({
       `${t.dateLabel}: ${periodLabel}`,
       '',
       `${t.kpiOrders}: ${stats.count}`,
-      `${t.kpiTotal}: ${formatMoney(stats.total)}`,
-      `${t.kpiPaid}: ${formatMoney(stats.paid)}`,
-      `${t.kpiPending}: ${formatMoney(stats.pending)}`,
-      `${t.avgTicket}: ${formatMoney(stats.avgTicket)}`,
+      `${t.kpiTotal}: ${formatMoney(stats.total, currency, locale)}`,
+      `${t.kpiPaid}: ${formatMoney(stats.paid, currency, locale)}`,
+      `${t.kpiPending}: ${formatMoney(stats.pending, currency, locale)}`,
+      `${t.avgTicket}: ${formatMoney(stats.avgTicket, currency, locale)}`,
       '',
       `${t.byModeTitle}:`,
-      `- ${t.modeTable}: ${stats.byMode.mesa.count} (${formatMoney(stats.byMode.mesa.total)})`,
-      `- ${t.modePickup}: ${stats.byMode.retirada.count} (${formatMoney(stats.byMode.retirada.total)})`,
-      `- ${t.modeDelivery}: ${stats.byMode.delivery.count} (${formatMoney(stats.byMode.delivery.total)})`,
+      `- ${t.modeTable}: ${stats.byMode.mesa.count} (${formatMoney(stats.byMode.mesa.total, currency, locale)})`,
+      `- ${t.modePickup}: ${stats.byMode.retirada.count} (${formatMoney(stats.byMode.retirada.total, currency, locale)})`,
+      `- ${t.modeDelivery}: ${stats.byMode.delivery.count} (${formatMoney(stats.byMode.delivery.total, currency, locale)})`,
     ];
 
     if (stats.topItems.length > 0) {
       lines.push('', `${t.topItemsTitle}:`);
       stats.topItems.forEach((item, idx) => {
-        lines.push(`${idx + 1}. ${item.name} — ${item.qty}x (${formatMoney(item.total)})`);
+        lines.push(`${idx + 1}. ${item.name} — ${item.qty}x (${formatMoney(item.total, currency, locale)})`);
       });
     }
 
@@ -165,20 +167,36 @@ export function CashierPanel({
     const escapeCsv = (val: string | number) =>
       `"${String(val).replace(/"/g, '""')}"`;
 
-    const headers = [
-      'Protocolo',
-      'Data',
-      'Hora',
-      'Modalidade',
-      'Mesa',
-      'Cliente',
-      'Telefone',
-      'Itens',
-      'Total',
-      'Pagamento',
-      'Status',
-      'Observacoes',
-    ];
+    const headers =
+      locale === 'it'
+        ? [
+            'Protocollo',
+            'Data',
+            'Ora',
+            'Modalità',
+            'Tavolo',
+            'Cliente',
+            'Telefono',
+            'Prodotti',
+            `Totale (${currency})`,
+            'Pagamento',
+            'Stato',
+            'Note',
+          ]
+        : [
+            'Order ID',
+            'Date',
+            'Time',
+            'Service',
+            'Table',
+            'Customer',
+            'Phone',
+            'Items',
+            `Total (${currency})`,
+            'Payment',
+            'Status',
+            'Notes',
+          ];
 
     const rows = ordersInPeriod.map((o) => [
       o.protocol,
@@ -203,7 +221,7 @@ export function CashierPanel({
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = `menks-caixa-${selectedDate || 'historico'}.csv`;
+    link.download = `menks-cashier-${selectedDate || 'history'}.csv`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -290,7 +308,7 @@ export function CashierPanel({
             {t.kpiTotal}
           </span>
           <strong className="font-display tabular-nums mt-1 block text-2xl leading-none text-[#211d1a]">
-            {formatMoney(stats.total)}
+            {formatMoney(stats.total, currency, locale)}
           </strong>
         </div>
 
@@ -299,7 +317,7 @@ export function CashierPanel({
             {t.kpiPaid}
           </span>
           <strong className="font-display tabular-nums mt-1 block text-2xl leading-none text-[#456614]">
-            {formatMoney(stats.paid)}
+            {formatMoney(stats.paid, currency, locale)}
           </strong>
         </div>
 
@@ -308,7 +326,7 @@ export function CashierPanel({
             {t.kpiPending}
           </span>
           <strong className="font-display tabular-nums mt-1 block text-2xl leading-none text-[#a23e1e]">
-            {formatMoney(stats.pending)}
+            {formatMoney(stats.pending, currency, locale)}
           </strong>
         </div>
 
@@ -321,7 +339,7 @@ export function CashierPanel({
               {stats.count}
             </strong>
             <span className="tabular-nums text-[11px] font-semibold text-[#6e655b]">
-              {t.avgTicket}: {formatMoney(stats.avgTicket)}
+              {t.avgTicket}: {formatMoney(stats.avgTicket, currency, locale)}
             </span>
           </div>
         </div>
@@ -362,7 +380,7 @@ export function CashierPanel({
                     </strong>
                   </div>
                   <strong className="font-display tabular-nums shrink-0 text-xl leading-none text-[#a23e1e]">
-                    {formatMoney(tbl.total)}
+                    {formatMoney(tbl.total, currency, locale)}
                   </strong>
                 </div>
 
@@ -424,7 +442,7 @@ export function CashierPanel({
                       {modeLabel(mode)} ({info.count})
                     </span>
                     <span className="tabular-nums">
-                      {formatMoney(info.total)} · {pct}%
+                      {formatMoney(info.total, currency, locale)} · {pct}%
                     </span>
                   </div>
                   <div className="h-2 w-full overflow-hidden rounded-[2px] bg-[#ede6db]">
@@ -488,7 +506,7 @@ export function CashierPanel({
                     {idx + 1}. {item.name}
                   </span>
                   <span className="tabular-nums shrink-0 font-semibold text-[#5e564e]">
-                    {item.qty}× · {formatMoney(item.total)}
+                    {item.qty}× · {formatMoney(item.total, currency, locale)}
                   </span>
                 </li>
               ))}
@@ -607,7 +625,7 @@ export function CashierPanel({
 
                     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#eee7dd] pt-2.5 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                       <strong className="font-display tabular-nums text-2xl leading-none text-[#211d1a]">
-                        {formatMoney(order.total)}
+                        {formatMoney(order.total, currency, locale)}
                       </strong>
 
                       <div className="flex items-center gap-1.5">

@@ -8,10 +8,12 @@ import {
 } from 'lucide-react';
 import { formatMoney, WHATSAPP_NUMBER } from '../data/catalog';
 import type { Translations } from '../i18n/translations';
-import type { ToastMessage } from '../types';
+import type { Currency, Locale, ToastMessage } from '../types';
 
 interface FloatingActionsProps {
   t: Translations['floating'];
+  locale: Locale;
+  currency: Currency;
   cartCount: number;
   cartTotal: number;
   onOpenCart: () => void;
@@ -20,6 +22,8 @@ interface FloatingActionsProps {
 
 export function FloatingActions({
   t,
+  locale,
+  currency,
   cartCount,
   cartTotal,
   onOpenCart,
@@ -101,7 +105,7 @@ export function FloatingActions({
             <span className="tabular-nums">
               {cartCount}{' '}
               {cartCount === 1 ? t.itemSingular : t.itemPlural} ·{' '}
-              {formatMoney(cartTotal)}
+              {formatMoney(cartTotal, currency, locale)}
             </span>
             <span className="inline-flex items-center gap-1 uppercase tracking-[0.06em]">
               <span>{t.viewOrder}</span>

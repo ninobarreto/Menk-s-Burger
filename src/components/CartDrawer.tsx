@@ -27,6 +27,7 @@ import {
 } from '../i18n/translations';
 import type {
   CartItem,
+  Currency,
   CustomerInfo,
   Locale,
   OrderRecord,
@@ -36,6 +37,7 @@ import type {
 interface CartDrawerProps {
   open: boolean;
   locale: Locale;
+  currency: Currency;
   t: Translations['cart'];
   cart: CartItem[];
   catalog: Product[];
@@ -64,6 +66,7 @@ interface CartDrawerProps {
 export function CartDrawer({
   open,
   locale,
+  currency,
   t,
   cart,
   catalog,
@@ -178,7 +181,8 @@ export function CartDrawer({
       customer,
       locale,
       (prod) => getLocalizedProduct(prod, locale, SEED_CATALOG_MAP).name,
-      orderPreview?.protocol
+      orderPreview?.protocol,
+      currency
     );
     onRecordOrder(payload.record);
     setOrderPreview({
@@ -291,9 +295,9 @@ export function CartDrawer({
                           {localized.name}
                         </h3>
                         <p className="tabular-nums text-xs text-[#6e655b]">
-                          {formatMoney(prod.price)} {t.each} ·{' '}
+                          {formatMoney(prod.price, currency, locale)} {t.each} ·{' '}
                           <strong className="text-[#211d1a]">
-                            {formatMoney(prod.price * entry.qty)}
+                            {formatMoney(prod.price * entry.qty, currency, locale)}
                           </strong>
                         </p>
 
@@ -342,7 +346,7 @@ export function CartDrawer({
                   {t.totalLabel}
                 </span>
                 <strong className="font-display tabular-nums text-2xl leading-none text-[#f5a623]">
-                  {formatMoney(cartTotal)}
+                  {formatMoney(cartTotal, currency, locale)}
                 </strong>
               </div>
 
@@ -659,7 +663,7 @@ export function CartDrawer({
                       {t.tablePayTitle}
                     </strong>
                     <span className="tabular-nums text-sm font-bold">
-                      {formatMoney(cartTotal)}
+                      {formatMoney(cartTotal, currency, locale)}
                     </span>
                   </div>
                   <p className="mt-1.5 text-xs leading-relaxed text-[#d4cbc0]">
@@ -674,7 +678,7 @@ export function CartDrawer({
                         {t.pixTitle}
                       </strong>
                       <span className="tabular-nums text-sm font-bold">
-                        {formatMoney(cartTotal)}
+                        {formatMoney(cartTotal, currency, locale)}
                       </span>
                     </div>
                     <p className="mt-1.5 text-xs leading-relaxed text-[#d4cbc0]">

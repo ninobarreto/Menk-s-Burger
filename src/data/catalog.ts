@@ -1,6 +1,8 @@
 import type {
   CartItem,
+  Currency,
   CustomerInfo,
+  Locale,
   OrderRecord,
   OrderRecordItem,
   Product,
@@ -44,7 +46,7 @@ export const RESTAURANT_TABLES = [
 export function normalizeTableNumber(raw: string): string {
   const cleaned = raw
     .trim()
-    .replace(/^(mesa|tavolo)\s*/i, '')
+    .replace(/^(mesa|tavolo|table)\s*/i, '')
     .trim();
   if (!cleaned) return '';
   if (/^\d+$/.test(cleaned)) {
@@ -64,7 +66,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Pão macio com gergelim, blend artesanal suculento, queijo derretido e vegetais frescos da casa.',
     image: BRAND_IMAGES.full,
-    price: 34.9,
+    price: 12.9,
   },
   {
     id: 'mb-2',
@@ -74,7 +76,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Dois blends selados na chapa, queijo duplo bem derretido e molho especial Menk’s.',
     image: BRAND_IMAGES.cut,
-    price: 44.9,
+    price: 15.9,
   },
   {
     id: 'mb-3',
@@ -84,7 +86,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'A receita direta ao ponto: carne grelhada, queijo generoso e pão tostado na manteiga.',
     image: BRAND_IMAGES.hand,
-    price: 28.9,
+    price: 10.9,
   },
   {
     id: 'mb-4',
@@ -94,7 +96,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Massa leve e crocante estilo romana com cobertura artesanal da casa. Consulte sabores do dia.',
     image: BRAND_IMAGES.logo,
-    price: 42.0,
+    price: 14.5,
   },
   {
     id: 'mb-5',
@@ -104,7 +106,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Nossa pinsa de longa fermentação com seleção especial de ingredientes frescos e toque italiano.',
     image: BRAND_IMAGES.wall,
-    price: 48.0,
+    price: 16.9,
   },
   {
     id: 'mb-6',
@@ -114,7 +116,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Porção dourada e sequinha, temperada na hora para dividir à mesa.',
     image: BRAND_IMAGES.full,
-    price: 18.9,
+    price: 5.9,
   },
   {
     id: 'mb-7',
@@ -124,7 +126,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Cachorro-quente artesanal com pegada de rua, pão macio e molho da casa.',
     image: BRAND_IMAGES.hand,
-    price: 24.9,
+    price: 8.9,
   },
   {
     id: 'mb-8',
@@ -134,7 +136,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Lata bem gelada. Consulte os sabores disponíveis com a equipe no WhatsApp.',
     image: BRAND_IMAGES.wall,
-    price: 7.5,
+    price: 3.5,
   },
   {
     id: 'mb-9',
@@ -144,7 +146,7 @@ export const SEED_CATALOG: Product[] = [
     description:
       'Long neck gelada para acompanhar o burger ou a pinsa. Consulte rótulos disponíveis.',
     image: BRAND_IMAGES.logo,
-    price: 12.0,
+    price: 5.5,
   },
 ];
 
@@ -161,13 +163,24 @@ export const DEFAULT_CUSTOMER: CustomerInfo = {
   orderNotes: '',
 };
 
-const brlFormatter = new Intl.NumberFormat('pt-BR', {
-  style: 'currency',
-  currency: 'BRL',
-});
+const MONEY_FORMATTERS: Record<`${Currency}_${Locale}`, Intl.NumberFormat> = {
+  EUR_it: new Intl.NumberFormat('it-IT', { style: 'currency', currency: 'EUR' }),
+  EUR_en: new Intl.NumberFormat('en-IE', { style: 'currency', currency: 'EUR' }),
+  USD_it: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }),
+  USD_en: new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }),
+};
 
-export function formatMoney(value: number | null | undefined): string {
-  return brlFormatter.format(Number(value) || 0);
+export function getCurrencySymbol(currency: Currency): string {
+  return currency === 'USD' ? '$' : '€';
+}
+
+export function formatMoney(
+  value: number | null | undefined,
+  currency: Currency = 'EUR',
+  locale: Locale = 'it'
+): string {
+  const formatter = MONEY_FORMATTERS[`${currency}_${locale}`] || MONEY_FORMATTERS.EUR_it;
+  return formatter.format(Number(value) || 0);
 }
 
 export function formatPhoneMask(raw: string): string {
@@ -207,9 +220,10 @@ export function buildWhatsAppMessage(
   cart: CartItem[],
   catalog: Product[],
   customer: CustomerInfo,
-  locale: 'pt' | 'it' = 'it',
+  locale: Locale = 'it',
   getItemName?: (product: Product) => string,
-  existingProtocol?: string
+  existingProtocol?: string,
+  currency: Currency = 'EUR'
 ): { protocol: string; message: string; url: string; record: OrderRecord } {
   const now = new Date();
   const protocol =
@@ -232,7 +246,7 @@ export function buildWhatsAppMessage(
         unitPrice: prod.price,
         lineTotal,
       });
-      return `${idx + 1}. ${displayName} — ${entry.qty} x ${formatMoney(prod.price)} = ${formatMoney(lineTotal)}`;
+      return `${idx + 1}. ${displayName} — ${entry.qty} x ${formatMoney(prod.price, currency, locale)} = ${formatMoney(lineTotal, currency, locale)}`;
     })
     .filter(Boolean)
     .join('\n');
@@ -247,7 +261,7 @@ export function buildWhatsAppMessage(
       }`
     : '';
 
-  const addressLabel = isIt ? 'Indirizzo' : 'Endereço';
+  const addressLabel = isIt ? 'Indirizzo' : 'Address';
   const addressBlock = formattedAddress ? `\n${addressLabel}: ${formattedAddress}` : '';
 
   const modeLineIt = isTable
@@ -256,19 +270,19 @@ export function buildWhatsAppMessage(
       ? 'CONSEGNA A DOMICILIO (DELIVERY)'
       : 'RITIRO IN SEDE';
 
-  const modeLinePt = isTable
-    ? `CONSUMO NA MESA (Mesa ${cleanTable})`
+  const modeLineEn = isTable
+    ? `TABLE SERVICE (Table ${cleanTable})`
     : isDelivery
-      ? 'ENTREGA POR DELIVERY'
-      : 'RETIRADA NO ESTABELECIMENTO';
+      ? 'HOME DELIVERY'
+      : 'PICKUP AT LOCATION';
 
   const paymentLineIt = isTable
     ? 'Pagamento al tavolo al termine del servizio.'
     : 'Pagamento tramite PIX. Sono consapevole che l’ordine verrà rilasciato solo dopo l’invio e la conferma della ricevuta sul WhatsApp del locale.';
 
-  const paymentLinePt = isTable
-    ? 'Pagamento na mesa ao final do atendimento.'
-    : 'Pagamento via PIX. Estou ciente de que a liberação ocorre mediante envio e confirmação do comprovante no WhatsApp da casa.';
+  const paymentLineEn = isTable
+    ? 'Payment at the table at the end of service.'
+    : 'Payment via PIX. I understand that the order will only be released after sending and confirming the payment receipt on our WhatsApp.';
 
   const phoneLine = customer.customerPhone.trim()
     ? `WhatsApp: ${customer.customerPhone.trim()}`
@@ -287,7 +301,7 @@ export function buildWhatsAppMessage(
         '*PRODOTTI*',
         itemLines,
         '',
-        `*TOTALE ORDINE: ${formatMoney(total)}*`,
+        `*TOTALE ORDINE: ${formatMoney(total, currency, locale)}*`,
         '',
         '*CLIENTE*',
         `Nome: ${customer.customerName.trim()}`,
@@ -300,25 +314,25 @@ export function buildWhatsAppMessage(
         paymentLineIt,
       ].join('\n')
     : [
-        '*PEDIDO MENK’S BURGER*',
-        `Protocolo: ${protocol}`,
-        `Data/hora: ${now.toLocaleString('pt-BR')}`,
-        `Modalidade: ${modeLinePt}`,
+        '*MENK’S BURGER ORDER*',
+        `Order ID: ${protocol}`,
+        `Date/time: ${now.toLocaleString('en-US')}`,
+        `Service: ${modeLineEn}`,
         '',
-        '*ITENS*',
+        '*ITEMS*',
         itemLines,
         '',
-        `*VALOR TOTAL: ${formatMoney(total)}*`,
+        `*ORDER TOTAL: ${formatMoney(total, currency, locale)}*`,
         '',
-        '*CLIENTE*',
-        `Nome: ${customer.customerName.trim()}`,
-        ...(isTable ? [`Mesa: ${cleanTable}`] : []),
+        '*CUSTOMER*',
+        `Name: ${customer.customerName.trim()}`,
+        ...(isTable ? [`Table: ${cleanTable}`] : []),
         ...(phoneLine ? [phoneLine] : []),
         ...(emailLine ? [emailLine] : []),
         ...(addressBlock ? [addressBlock.trim()] : []),
-        `Observações: ${customer.orderNotes.trim() || '—'}`,
+        `Notes: ${customer.orderNotes.trim() || '—'}`,
         '',
-        paymentLinePt,
+        paymentLineEn,
       ].join('\n');
 
   const record: OrderRecord = {

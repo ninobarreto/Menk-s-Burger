@@ -14,7 +14,7 @@ import { StoryAndReviewsSection } from './components/StoryAndReviewsSection';
 import { SEED_CATALOG_MAP } from './data/catalog';
 import { useMenksStore } from './hooks/useMenksStore';
 import { getLocalizedProduct, TRANSLATIONS } from './i18n/translations';
-import type { Locale, OrderRecord, Product, ToastMessage } from './types';
+import type { Currency, Locale, OrderRecord, Product, ToastMessage } from './types';
 
 type PendingConfirm =
   | { kind: 'delete'; product: Product }
@@ -22,7 +22,8 @@ type PendingConfirm =
   | { kind: 'deleteOrder'; order: OrderRecord }
   | null;
 
-const LOCALE_STORAGE_KEY = 'menks_locale_v2';
+const LOCALE_STORAGE_KEY = 'menks_locale_v3';
+const CURRENCY_STORAGE_KEY = 'menks_currency_v1';
 const OWNER_CREDS_STORAGE_KEY = 'menks_owner_creds';
 const OWNER_SESSION_STORAGE_KEY = 'menks_owner_session';
 const DEFAULT_OWNER_USER = 'admin';
@@ -36,11 +37,21 @@ interface OwnerCredentials {
 function readInitialLocale(): Locale {
   try {
     const saved = localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (saved === 'it' || saved === 'pt') return saved;
+    if (saved === 'it' || saved === 'en') return saved;
   } catch {
     // Ignore storage read errors
   }
   return 'it';
+}
+
+function readInitialCurrency(): Currency {
+  try {
+    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
+    if (saved === 'EUR' || saved === 'USD') return saved;
+  } catch {
+    // Ignore storage read errors
+  }
+  return 'EUR';
 }
 
 function readOwnerCredentials(): OwnerCredentials {
@@ -90,6 +101,7 @@ export default function App() {
   } = useMenksStore();
 
   const [locale, setLocale] = useState<Locale>(readInitialLocale);
+  const [currency, setCurrency] = useState<Currency>(readInitialCurrency);
   const [ownerCreds, setOwnerCreds] = useState<OwnerCredentials>(
     readOwnerCredentials
   );
@@ -104,13 +116,22 @@ export default function App() {
   const t = TRANSLATIONS[locale];
 
   useEffect(() => {
-    document.documentElement.lang = locale === 'it' ? 'it' : 'pt-BR';
+    document.documentElement.lang = locale === 'it' ? 'it' : 'en';
   }, [locale]);
 
   const handleChangeLocale = useCallback((next: Locale) => {
     setLocale(next);
     try {
       localStorage.setItem(LOCALE_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage write errors
+    }
+  }, []);
+
+  const handleChangeCurrency = useCallback((next: Currency) => {
+    setCurrency(next);
+    try {
+      localStorage.setItem(CURRENCY_STORAGE_KEY, next);
     } catch {
       // Ignore storage write errors
     }
@@ -292,8 +313,13 @@ export default function App() {
   const handleConfirmAction = () => {
     if (!pendingConfirm) return;
     if (pendingConfirm.kind === 'delete') {
+      const localizedName = getLocalizedProduct(
+        pendingConfirm.product,
+        locale,
+        SEED_CATALOG_MAP
+      ).name;
       deleteProduct(pendingConfirm.product.id);
-      notify(t.toasts.removedProduct(pendingConfirm.product.name), 'info');
+      notify(t.toasts.removedProduct(localizedName), 'info');
     } else if (pendingConfirm.kind === 'restore') {
       restoreCatalog();
       notify(t.toasts.restoredCatalog, 'success');
@@ -309,8 +335,10 @@ export default function App() {
       <Header
         cartCount={cartCount}
         locale={locale}
+        currency={currency}
         t={t.nav}
         onChangeLocale={handleChangeLocale}
+        onChangeCurrency={handleChangeCurrency}
         onOpenCart={handleOpenCart}
       />
 
@@ -319,6 +347,7 @@ export default function App() {
         <MenuSection
           catalog={catalog}
           locale={locale}
+          currency={currency}
           isOwner={isOwner}
           t={t.menu}
           onAddToCart={handleAddToCart}
@@ -337,6 +366,8 @@ export default function App() {
 
       <FloatingActions
         t={t.floating}
+        locale={locale}
+        currency={currency}
         cartCount={cartCount}
         cartTotal={cartTotal}
         onOpenCart={handleOpenCart}
@@ -346,6 +377,7 @@ export default function App() {
       <CartDrawer
         open={cartOpen}
         locale={locale}
+        currency={currency}
         t={t.cart}
         cart={cart}
         catalog={catalog}
@@ -374,6 +406,8 @@ export default function App() {
       <AdminModal
         open={adminOpen && isOwner}
         locale={locale}
+        currency={currency}
+        onChangeCurrency={handleChangeCurrency}
         t={t.admin}
         menuT={t.menu}
         ownerAuthT={t.ownerAuth}
@@ -413,7 +447,13 @@ export default function App() {
         }
         description={
           pendingConfirm?.kind === 'delete'
-            ? t.confirm.deleteDesc(pendingConfirm.product.name)
+            ? t.confirm.deleteDesc(
+                getLocalizedProduct(
+                  pendingConfirm.product,
+                  locale,
+                  SEED_CATALOG_MAP
+                ).name
+              )
             : pendingConfirm?.kind === 'deleteOrder'
               ? t.cashier.confirmDeleteOrderDesc(pendingConfirm.order.protocol)
               : t.confirm.restoreDesc

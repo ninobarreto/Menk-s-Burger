@@ -1,4 +1,5 @@
-export type Locale = 'pt' | 'it';
+export type Locale = 'en' | 'it';
+export type Currency = 'EUR' | 'USD';
 
 export type ProductCategory =
   | 'Burgers'

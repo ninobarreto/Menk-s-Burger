@@ -14,15 +14,19 @@ import {
 import {
   BRAND_IMAGES,
   formatMoney,
+  getCurrencySymbol,
   PRODUCT_CATEGORIES,
+  SEED_CATALOG_MAP,
 } from '../data/catalog';
-import type { Translations } from '../i18n/translations';
-import type { Locale, OrderRecord, Product, ProductCategory } from '../types';
+import { getLocalizedProduct, type Translations } from '../i18n/translations';
+import type { Currency, Locale, OrderRecord, Product, ProductCategory } from '../types';
 import { CashierPanel, type OccupiedTableInfo } from './CashierPanel';
 
 interface AdminModalProps {
   open: boolean;
   locale: Locale;
+  currency: Currency;
+  onChangeCurrency: (currency: Currency) => void;
   t: Translations['admin'];
   menuT: Translations['menu'];
   ownerAuthT: Translations['ownerAuth'];
@@ -46,6 +50,8 @@ interface AdminModalProps {
 export function AdminModal({
   open,
   locale,
+  currency,
+  onChangeCurrency,
   t,
   menuT,
   ownerAuthT,
@@ -100,12 +106,13 @@ export function AdminModal({
   };
 
   const loadIntoForm = (prod: Product) => {
+    const localized = getLocalizedProduct(prod, locale, SEED_CATALOG_MAP);
     setProductId(prod.id);
-    setName(prod.name);
+    setName(localized.name);
     setPriceStr(prod.price != null ? String(prod.price) : '');
     setCategory(prod.category);
-    setBadge(prod.badge || '');
-    setDescription(prod.description || '');
+    setBadge(localized.badge || '');
+    setDescription(localized.description || '');
     setImageUrl('');
     setUploadedImage(null);
     setExistingImage(prod.image || BRAND_IMAGES.logo);
@@ -276,45 +283,78 @@ export function AdminModal({
           </div>
         </div>
 
-        {/* Tab Switcher: Menu Management vs Cashier & Statistics */}
-        <div
-          role="tablist"
-          className="flex border-b border-[#dfd6c9] bg-[#ebe4d9] px-4 pt-2 sm:px-6"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'menu'}
-            onClick={() => setActiveTab('menu')}
-            className={`inline-flex items-center gap-2 rounded-t-[3px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] transition-colors ${
-              activeTab === 'menu'
-                ? 'bg-[#f6f1e8] text-[#211d1a]'
-                : 'text-[#625950] hover:text-[#211d1a]'
-            }`}
-          >
-            <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{cashierT.tabMenu}</span>
-          </button>
+        {/* Tab Switcher + Store Currency Selector */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#dfd6c9] bg-[#ebe4d9] px-4 pt-2 sm:px-6">
+          <div role="tablist" className="flex items-center">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'menu'}
+              onClick={() => setActiveTab('menu')}
+              className={`inline-flex items-center gap-2 rounded-t-[3px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] transition-colors ${
+                activeTab === 'menu'
+                  ? 'bg-[#f6f1e8] text-[#211d1a]'
+                  : 'text-[#625950] hover:text-[#211d1a]'
+              }`}
+            >
+              <UtensilsCrossed className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{cashierT.tabMenu}</span>
+            </button>
 
-          <button
-            type="button"
-            role="tab"
-            aria-selected={activeTab === 'cashier'}
-            onClick={() => setActiveTab('cashier')}
-            className={`inline-flex items-center gap-2 rounded-t-[3px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] transition-colors ${
-              activeTab === 'cashier'
-                ? 'bg-[#f6f1e8] text-[#211d1a]'
-                : 'text-[#625950] hover:text-[#211d1a]'
-            }`}
+            <button
+              type="button"
+              role="tab"
+              aria-selected={activeTab === 'cashier'}
+              onClick={() => setActiveTab('cashier')}
+              className={`inline-flex items-center gap-2 rounded-t-[3px] px-4 py-2.5 text-xs font-extrabold uppercase tracking-[0.07em] transition-colors ${
+                activeTab === 'cashier'
+                  ? 'bg-[#f6f1e8] text-[#211d1a]'
+                  : 'text-[#625950] hover:text-[#211d1a]'
+              }`}
+            >
+              <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{cashierT.tabCashier}</span>
+              {openPendingCount > 0 && (
+                <span className="tabular-nums rounded-[2px] bg-[#a23e1e] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
+                  {openPendingCount}
+                </span>
+              )}
+            </button>
+          </div>
+
+          <div
+            role="group"
+            aria-label={t.currencyLabel}
+            className="mb-2 inline-flex items-center gap-1 rounded-[3px] border border-[#cfc6b9] bg-[#f6f1e8] p-0.5"
           >
-            <Receipt className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{cashierT.tabCashier}</span>
-            {openPendingCount > 0 && (
-              <span className="tabular-nums rounded-[2px] bg-[#a23e1e] px-1.5 py-0.5 text-[10px] font-extrabold text-white">
-                {openPendingCount}
-              </span>
-            )}
-          </button>
+            <span className="px-1.5 text-[10px] font-extrabold uppercase tracking-[0.06em] text-[#6e655b]">
+              {t.currencyLabel}:
+            </span>
+            <button
+              type="button"
+              onClick={() => onChangeCurrency('EUR')}
+              aria-pressed={currency === 'EUR'}
+              className={`rounded-[2px] px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.05em] transition-colors ${
+                currency === 'EUR'
+                  ? 'bg-[#211d1a] text-[#f5a623]'
+                  : 'text-[#574f47] hover:text-[#211d1a]'
+              }`}
+            >
+              € EUR
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeCurrency('USD')}
+              aria-pressed={currency === 'USD'}
+              className={`rounded-[2px] px-2 py-1 text-[11px] font-extrabold uppercase tracking-[0.05em] transition-colors ${
+                currency === 'USD'
+                  ? 'bg-[#211d1a] text-[#f5a623]'
+                  : 'text-[#574f47] hover:text-[#211d1a]'
+              }`}
+            >
+              $ USD
+            </button>
+          </div>
         </div>
 
         {/* Body */}
@@ -393,6 +433,7 @@ export function AdminModal({
           {activeTab === 'cashier' ? (
             <CashierPanel
               locale={locale}
+              currency={currency}
               orders={orders}
               occupiedTables={occupiedTables}
               t={cashierT}
@@ -447,18 +488,26 @@ export function AdminModal({
                     htmlFor="pPrice"
                     className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#574f47]"
                   >
-                    {t.priceLabel}
+                    {t.priceLabel(getCurrencySymbol(currency))}
                   </label>
-                  <input
-                    id="pPrice"
-                    type="number"
-                    min="0.01"
-                    step="0.01"
-                    placeholder={t.pricePlaceholder}
-                    value={priceStr}
-                    onChange={(e) => setPriceStr(e.target.value)}
-                    className="tabular-nums h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-[#fbf9f5] px-3 text-sm text-[#211d1a]"
-                  />
+                  <div className="relative flex items-center">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-3 text-sm font-extrabold text-[#6e655b]"
+                    >
+                      {getCurrencySymbol(currency)}
+                    </span>
+                    <input
+                      id="pPrice"
+                      type="number"
+                      min="0.01"
+                      step="0.01"
+                      placeholder={t.pricePlaceholder}
+                      value={priceStr}
+                      onChange={(e) => setPriceStr(e.target.value)}
+                      className="tabular-nums h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-[#fbf9f5] pl-8 pr-3 text-sm text-[#211d1a]"
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -612,51 +661,60 @@ export function AdminModal({
                     {t.noProducts}
                   </p>
                 ) : (
-                  catalog.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`flex items-center gap-3 rounded-[3px] border bg-white p-2.5 transition-colors ${
-                        productId === item.id
-                          ? 'border-[#f5a623] ring-1 ring-[#f5a623]'
-                          : 'border-[#e2dad0]'
-                      }`}
-                    >
-                      <img
-                        src={item.image || BRAND_IMAGES.logo}
-                        alt={item.name}
-                        referrerPolicy="no-referrer"
-                        className="h-12 w-12 shrink-0 rounded-[2px] bg-[#28231f] object-cover"
-                      />
-                      <div className="min-w-0 flex-1">
-                        <strong className="block truncate text-sm font-bold text-[#211d1a]">
-                          {item.name}
-                        </strong>
-                        <span className="tabular-nums text-xs text-[#6e655b]">
-                          {menuT.categories[item.category]} ·{' '}
-                          {item.price ? formatMoney(item.price) : menuT.onRequest}
-                        </span>
+                  catalog.map((item) => {
+                    const localized = getLocalizedProduct(
+                      item,
+                      locale,
+                      SEED_CATALOG_MAP
+                    );
+                    return (
+                      <div
+                        key={item.id}
+                        className={`flex items-center gap-3 rounded-[3px] border bg-white p-2.5 transition-colors ${
+                          productId === item.id
+                            ? 'border-[#f5a623] ring-1 ring-[#f5a623]'
+                            : 'border-[#e2dad0]'
+                        }`}
+                      >
+                        <img
+                          src={item.image || BRAND_IMAGES.logo}
+                          alt={localized.name}
+                          referrerPolicy="no-referrer"
+                          className="h-12 w-12 shrink-0 rounded-[2px] bg-[#28231f] object-cover"
+                        />
+                        <div className="min-w-0 flex-1">
+                          <strong className="block truncate text-sm font-bold text-[#211d1a]">
+                            {localized.name}
+                          </strong>
+                          <span className="tabular-nums text-xs text-[#6e655b]">
+                            {menuT.categories[item.category]} ·{' '}
+                            {item.price
+                              ? formatMoney(item.price, currency, locale)
+                              : menuT.onRequest}
+                          </span>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => loadIntoForm(item)}
+                            aria-label={t.editAria(localized.name)}
+                            className="inline-flex h-8 items-center gap-1 rounded-[2px] border border-[#d2c9bc] px-2.5 text-[11px] font-bold text-[#211d1a] hover:bg-[#f6f1e8]"
+                          >
+                            <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t.edit}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onRequestDeleteProduct(item)}
+                            aria-label={t.deleteAria(localized.name)}
+                            className="inline-flex h-8 items-center justify-center rounded-[2px] border border-[#a83b2f]/30 px-2 text-[#a83b2f] hover:bg-[#a83b2f]/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex shrink-0 items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => loadIntoForm(item)}
-                          aria-label={t.editAria(item.name)}
-                          className="inline-flex h-8 items-center gap-1 rounded-[2px] border border-[#d2c9bc] px-2.5 text-[11px] font-bold text-[#211d1a] hover:bg-[#f6f1e8]"
-                        >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>{t.edit}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onRequestDeleteProduct(item)}
-                          aria-label={t.deleteAria(item.name)}
-                          className="inline-flex h-8 items-center justify-center rounded-[2px] border border-[#a83b2f]/30 px-2 text-[#a83b2f] hover:bg-[#a83b2f]/10"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        </button>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
 
