@@ -41,7 +41,10 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Internationali',
   'Tenders',
   'Estudentes',
-  'Bebidas',
+  'Bebida',
+  'Bebida Alcolica',
+  'Café',
+  'Sucos',
 ];
 
 const LEGACY_CATEGORY_MAP: Record<string, ProductCategory> = {
@@ -49,7 +52,7 @@ const LEGACY_CATEGORY_MAP: Record<string, ProductCategory> = {
   Pinsas: 'Toscano',
   'Street Food': 'Internationali',
   Acompanhamentos: 'Tenders',
-  Bebidas: 'Bebidas',
+  Bebidas: 'Bebida',
 };
 
 export function normalizeProductCategory(raw: string): ProductCategory {
@@ -234,7 +237,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-12',
     name: 'Bibita in Lattina',
-    category: 'Bebidas',
+    category: 'Bebida',
     badge: 'Fresca',
     description:
       'Lattina ghiacciata (Coca-Cola, Coca-Cola Zero, Fanta, Sprite). Chiedi i gusti disponibili al team.',
@@ -244,8 +247,8 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-13',
     name: 'Birra',
-    category: 'Bebidas',
-    badge: 'Bevande',
+    category: 'Bebida Alcolica',
+    badge: 'Alcolica',
     description:
       'Birra fresca per accompagnare il tuo burger o i tenders. Chiedi le etichette disponibili al team.',
     image: BRAND_IMAGES.logo,
