@@ -20,7 +20,14 @@ import {
   SEED_CATALOG_MAP,
 } from '../data/catalog';
 import { getLocalizedProduct, type Translations } from '../i18n/translations';
-import type { Currency, Locale, OrderRecord, Product, ProductCategory } from '../types';
+import type {
+  Currency,
+  Locale,
+  OrderRecord,
+  PayPalConfig,
+  Product,
+  ProductCategory,
+} from '../types';
 import { CashierPanel, type OccupiedTableInfo } from './CashierPanel';
 
 interface AdminModalProps {
@@ -35,6 +42,7 @@ interface AdminModalProps {
   editingProductId: string | null;
   catalog: Product[];
   orders: OrderRecord[];
+  paypalConfig: PayPalConfig;
   occupiedTables: Record<string, OccupiedTableInfo>;
   onClose: () => void;
   onSaveProduct: (product: Product) => void;
@@ -43,6 +51,7 @@ interface AdminModalProps {
   onToggleOrderPaid: (order: OrderRecord) => void;
   onCloseTable: (tableNumber: string) => void;
   onRequestDeleteOrder: (order: OrderRecord) => void;
+  onUpdatePayPalConfig: (config: PayPalConfig) => void;
   onChangePassword: (newPassword: string) => void;
   onLogout: () => void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'error') => void;
@@ -60,6 +69,7 @@ export function AdminModal({
   editingProductId,
   catalog,
   orders,
+  paypalConfig,
   occupiedTables,
   onClose,
   onSaveProduct,
@@ -68,6 +78,7 @@ export function AdminModal({
   onToggleOrderPaid,
   onCloseTable,
   onRequestDeleteOrder,
+  onUpdatePayPalConfig,
   onChangePassword,
   onLogout,
   onNotify,
@@ -436,11 +447,13 @@ export function AdminModal({
               locale={locale}
               currency={currency}
               orders={orders}
+              paypalConfig={paypalConfig}
               occupiedTables={occupiedTables}
               t={cashierT}
               onTogglePaid={onToggleOrderPaid}
               onCloseTable={onCloseTable}
               onRequestDeleteOrder={onRequestDeleteOrder}
+              onUpdatePayPalConfig={onUpdatePayPalConfig}
               onNotify={onNotify}
             />
           ) : (

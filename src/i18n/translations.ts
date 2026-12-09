@@ -182,20 +182,27 @@ export interface Translations {
     emailOptional: string;
     notes: string;
     notesPlaceholder: string;
-    pixTitle: string;
-    pixSubtitle: string;
-    pixWarningPrefix: string;
-    pixWarningBody1: string;
-    pixWarningHighlight: string;
-    pixWarningBody2: string;
-    pixAgreeText: string;
+    paypalTitle: string;
+    paypalSubtitle: string;
+    paypalWarningPrefix: string;
+    paypalWarningBody1: string;
+    paypalWarningHighlight: string;
+    paypalWarningBody2: string;
+    paypalAgreeText: string;
+    paypalBoxTitle: string;
+    paypalBoxSubtitle: string;
+    paypalPayNow: string;
+    paypalPendingConfigHint: string;
+    paypalSdkLoading: string;
+    paypalSdkFallback: string;
+    paypalSecureBadge: string;
     errEmptyCart: string;
     errTable: string;
     errTableOccupied: (table: string) => string;
     errTableName: string;
     errContact: string;
     errAddress: string;
-    errPix: string;
+    errPayPal: string;
     previewLabel: string;
     copySummary: string;
     copied: string;
@@ -287,7 +294,16 @@ export interface Translations {
     toastTableClosed: (table: string) => string;
     statusPaid: string;
     statusPendingTable: string;
-    statusPendingPix: string;
+    statusPendingPayPal: string;
+    paypalConfigTitle: string;
+    paypalConfigSubtitle: string;
+    paypalButtonIdLabel: string;
+    paypalButtonIdPlaceholder: string;
+    paypalLinkLabel: string;
+    paypalLinkPlaceholder: string;
+    paypalSaveButton: string;
+    paypalSavedToast: string;
+    paypalInvalidUrlError: string;
     markPaid: string;
     reopenOrder: string;
     deleteOrderAria: (protocol: string) => string;
@@ -545,9 +561,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       tableOccupied: 'Occupied',
       tableLockNotice:
         'The chosen table will remain occupied and will only be released after final payment when closing the bill.',
-      tablePayTitle: 'Pay at the table (at the end of service)',
+      tablePayTitle: 'Pay via PayPal or at the table (when closing the bill)',
       tablePayBody:
-        'Your order is saved to your table and our cashier. The table will only be released after final payment when closing the bill.',
+        'Your order is saved to your table and our cashier. You can close the bill with PayPal or at the table — the table is released after final payment.',
       pickupNotePrefix: 'Pickup at ',
       pickupRegion: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italy',
       pickupNoteSuffix: '. Confirm pickup time with our team on WhatsApp.',
@@ -563,15 +579,26 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       emailOptional: 'E-mail (optional at table)',
       notes: 'Order notes',
       notesPlaceholder: 'E.g., meat doneness, no onions, no sauce...',
-      pixTitle: 'Payment via PIX',
-      pixSubtitle: 'The PIX key and payment will be confirmed with our team on WhatsApp.',
-      pixWarningPrefix: 'IMPORTANT:',
-      pixWarningBody1:
-        'Orders for pickup or delivery will only be prepared and released after sending and confirming the ',
-      pixWarningHighlight: 'PIX PAYMENT RECEIPT',
-      pixWarningBody2: ' on our WhatsApp.',
-      pixAgreeText:
-        'I understand that payment is via PIX and that my pickup/delivery order will only be released after submitting the payment receipt.',
+      paypalTitle: 'Payment via PayPal',
+      paypalSubtitle:
+        'We accept PayPal for online checkout. Close your order below to proceed to PayPal.',
+      paypalWarningPrefix: 'IMPORTANT:',
+      paypalWarningBody1:
+        'Orders for pickup or delivery are prepared and released after completing ',
+      paypalWarningHighlight: 'PAYPAL PAYMENT',
+      paypalWarningBody2: ' and confirming your order with our team.',
+      paypalAgreeText:
+        'I understand that payment is made via PayPal and that my pickup/delivery order will be released after payment confirmation.',
+      paypalBoxTitle: 'PayPal Checkout',
+      paypalBoxSubtitle:
+        'Complete payment for your order via PayPal, then share the order summary on WhatsApp if needed.',
+      paypalPayNow: 'Pay now with PayPal',
+      paypalPendingConfigHint:
+        'PayPal SDK connected. To enable the instant PayPal button, add your PayPal Hosted Button ID or PayPal payment link in Owner Area → Cashier.',
+      paypalSdkLoading: 'Loading PayPal button...',
+      paypalSdkFallback:
+        'If the embedded PayPal button does not load, use the direct PayPal checkout button below.',
+      paypalSecureBadge: 'Processed securely via PayPal (EUR)',
       errEmptyCart: 'Add priced items to your order before continuing.',
       errTable: 'Select or enter the table where you are seated.',
       errTableOccupied: (table) =>
@@ -580,20 +607,21 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errContact:
         'Check your full name, valid phone/WhatsApp number, and valid e-mail address.',
       errAddress: 'For delivery, fill in street/avenue, number, and neighborhood.',
-      errPix:
-        'Check the PIX payment acknowledgment box to generate your order.',
-      previewLabel: 'Order preview',
+      errPayPal:
+        'Check the PayPal payment acknowledgment box to close your order.',
+      previewLabel: 'Order summary',
       copySummary: 'Copy summary',
       copied: 'Copied',
-      openWhatsApp: 'Open WhatsApp with this order',
+      openWhatsApp: 'Send order summary on WhatsApp',
       newOrderButton: 'Start new order',
       ctaEmpty: 'Add items to your order',
-      ctaUpdate: 'Update order summary',
-      ctaGenerate: 'Generate WhatsApp order',
-      ctaGenerateTable: 'Register table order',
-      toastReady: (protocol) => `Order ${protocol} recorded and ready to send on WhatsApp.`,
+      ctaUpdate: 'Update order & pay with PayPal',
+      ctaGenerate: 'Close order & pay with PayPal',
+      ctaGenerateTable: 'Register table & pay with PayPal',
+      toastReady: (protocol) =>
+        `Order ${protocol} ready — proceed to PayPal payment below.`,
       toastTableSaved: (table, protocol) =>
-        `Table ${table} (${protocol}) registered for payment at the end of service.`,
+        `Table ${table} (${protocol}) registered — PayPal checkout ready below.`,
       toastCopied: 'Order summary copied.',
       toastCopyManual: 'Please select and copy the summary text above manually.',
     },
@@ -679,8 +707,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       toastTableClosed: (table) =>
         `Table ${table} bill paid and table released for new guests.`,
       statusPaid: 'Paid',
-      statusPendingTable: 'Open · Pay at table',
-      statusPendingPix: 'Awaiting PIX confirmation',
+      statusPendingTable: 'Open · Pay at table / PayPal',
+      statusPendingPayPal: 'Awaiting PayPal payment',
+      paypalConfigTitle: 'PayPal Checkout Configuration',
+      paypalConfigSubtitle:
+        'Paste your PayPal Hosted Button ID (part 2 of the PayPal snippet) or your direct PayPal payment link (paypal.com / paypal.me).',
+      paypalButtonIdLabel: 'PayPal Hosted Button ID',
+      paypalButtonIdPlaceholder: 'E.g., XXXXXXXXXXXXX',
+      paypalLinkLabel: 'Direct PayPal Payment Link (optional)',
+      paypalLinkPlaceholder: 'https://www.paypal.com/ncp/payment/...',
+      paypalSaveButton: 'Save PayPal settings',
+      paypalSavedToast: 'PayPal checkout settings saved.',
+      paypalInvalidUrlError:
+        'Enter a valid HTTPS PayPal link (paypal.com or paypal.me) or leave blank.',
       markPaid: 'Close / Mark paid',
       reopenOrder: 'Reopen',
       deleteOrderAria: (protocol) => `Delete record ${protocol}`,
@@ -938,9 +977,9 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       tableOccupied: 'Occupato',
       tableLockNotice:
         'Il tavolo scelto resterà occupato e sarà liberato solo dopo il pagamento finale alla chiusura del conto.',
-      tablePayTitle: 'Pagamento al tavolo (a fine servizio)',
+      tablePayTitle: 'Pagamento con PayPal o al tavolo (alla chiusura)',
       tablePayBody:
-        'L’ordine viene registrato sul tuo tavolo e in cassa. Il tavolo sarà liberato solo dopo il pagamento finale alla chiusura del conto.',
+        'L’ordine viene registrato sul tuo tavolo e in cassa. Puoi saldare con PayPal oppure al tavolo — il tavolo viene liberato dopo il pagamento finale.',
       pickupNotePrefix: 'Ritiro presso ',
       pickupRegion: 'Via Corso Gramsci 105A, 51100 Pistoia (PT)',
       pickupNoteSuffix: '. Conferma l’orario con il team su WhatsApp.',
@@ -956,16 +995,26 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       emailOptional: 'E-mail (opzionale al tavolo)',
       notes: 'Note dell’ordine',
       notesPlaceholder: 'Es.: cottura carne, senza cipolla...',
-      pixTitle: 'Pagamento tramite PIX',
-      pixSubtitle:
-        'La chiave PIX e il pagamento verranno concordati con il team su WhatsApp.',
-      pixWarningPrefix: 'IMPORTANTE:',
-      pixWarningBody1:
-        'L’ordine sarà preparato per il ritiro in sede o per la consegna a domicilio solo dopo l’invio e la conferma della ',
-      pixWarningHighlight: 'RICEVUTA DI PAGAMENTO PIX',
-      pixWarningBody2: ' sul nostro WhatsApp.',
-      pixAgreeText:
-        'Confermo di essere consapevole che il pagamento avviene via PIX e che l’ordine sarà consegnato/ritirato solo dopo l’invio della ricevuta.',
+      paypalTitle: 'Pagamento con PayPal',
+      paypalSubtitle:
+        'Utilizziamo PayPal come metodo di pagamento. Chiudi la comanda qui sotto per accedere al pagamento PayPal.',
+      paypalWarningPrefix: 'IMPORTANTE:',
+      paypalWarningBody1:
+        'L’ordine per ritiro in sede o consegna a domicilio sarà preparato e rilasciato dopo la conferma del ',
+      paypalWarningHighlight: 'PAGAMENTO TRAMITE PAYPAL',
+      paypalWarningBody2: ' e del riepilogo con il nostro team.',
+      paypalAgreeText:
+        'Confermo di essere consapevole che il pagamento avviene tramite PayPal e che l’ordine sarà rilasciato dopo la conferma del pagamento.',
+      paypalBoxTitle: 'Pagamento PayPal',
+      paypalBoxSubtitle:
+        'Completa il pagamento della comanda con PayPal e, se vuoi, invia anche il riepilogo dell’ordine su WhatsApp.',
+      paypalPayNow: 'Paga ora con PayPal',
+      paypalPendingConfigHint:
+        'SDK PayPal collegato. Per attivare il pulsante PayPal istantaneo, inserisci il tuo Hosted Button ID o link PayPal in Area titolare → Cassa.',
+      paypalSdkLoading: 'Caricamento pulsante PayPal...',
+      paypalSdkFallback:
+        'Se il pulsante PayPal incorporato non compare, usa il pulsante diretto PayPal qui sotto.',
+      paypalSecureBadge: 'Pagamento elaborato in sicurezza tramite PayPal (EUR)',
       errEmptyCart: 'Aggiungi prodotti con prezzo prima di continuare.',
       errTable: 'Seleziona o indica il tavolo dove sei seduto.',
       errTableOccupied: (table) =>
@@ -974,21 +1023,21 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errContact:
         'Controlla nome completo, numero di telefono/WhatsApp valido ed e-mail valida.',
       errAddress: 'Per la consegna, compila via/viale, civico e quartiere.',
-      errPix:
-        'Seleziona la conferma sul pagamento via PIX per generare l’ordine.',
-      previewLabel: 'Anteprima ordine',
+      errPayPal:
+        'Seleziona la conferma sul pagamento tramite PayPal per chiudere la comanda.',
+      previewLabel: 'Riepilogo ordine',
       copySummary: 'Copia riepilogo',
       copied: 'Copiato',
-      openWhatsApp: 'Apri WhatsApp con questo ordine',
+      openWhatsApp: 'Invia riepilogo ordine su WhatsApp',
       newOrderButton: 'Nuovo ordine',
       ctaEmpty: 'Aggiungi prodotti all’ordine',
-      ctaUpdate: 'Aggiorna riepilogo ordine',
-      ctaGenerate: 'Genera ordine per WhatsApp',
-      ctaGenerateTable: 'Registra ordine al tavolo',
+      ctaUpdate: 'Aggiorna comanda e paga con PayPal',
+      ctaGenerate: 'Chiudi comanda e paga con PayPal',
+      ctaGenerateTable: 'Registra tavolo e paga con PayPal',
       toastReady: (protocol) =>
-        `Ordine ${protocol} registrato e pronto per l’invio su WhatsApp.`,
+        `Ordine ${protocol} pronto — completa il pagamento con PayPal qui sotto.`,
       toastTableSaved: (table, protocol) =>
-        `Tavolo ${table} (${protocol}) registrato in cassa per il saldo a fine servizio.`,
+        `Tavolo ${table} (${protocol}) registrato — pagamento PayPal disponibile qui sotto.`,
       toastCopied: 'Riepilogo dell’ordine copiato.',
       toastCopyManual: 'Seleziona e copia manualmente il riepilogo qui sopra.',
     },
@@ -1074,8 +1123,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       toastTableClosed: (table) =>
         `Conto del Tavolo ${table} saldato e tavolo liberato per nuovi clienti.`,
       statusPaid: 'Pagato',
-      statusPendingTable: 'Aperto · Saldo al tavolo',
-      statusPendingPix: 'In attesa conferma PIX',
+      statusPendingTable: 'Aperto · Tavolo / PayPal',
+      statusPendingPayPal: 'In attesa pagamento PayPal',
+      paypalConfigTitle: 'Configurazione Pagamento PayPal',
+      paypalConfigSubtitle:
+        'Incolla il tuo PayPal Hosted Button ID (seconda parte del codice PayPal) oppure il link diretto PayPal (paypal.com / paypal.me).',
+      paypalButtonIdLabel: 'PayPal Hosted Button ID',
+      paypalButtonIdPlaceholder: 'Es.: XXXXXXXXXXXXX',
+      paypalLinkLabel: 'Link diretto PayPal (opzionale)',
+      paypalLinkPlaceholder: 'https://www.paypal.com/ncp/payment/...',
+      paypalSaveButton: 'Salva PayPal',
+      paypalSavedToast: 'Impostazioni PayPal salvate.',
+      paypalInvalidUrlError:
+        'Inserisci un link PayPal HTTPS valido (paypal.com o paypal.me) oppure lascia vuoto.',
       markPaid: 'Chiudi / Segna pagato',
       reopenOrder: 'Riapri',
       deleteOrderAria: (protocol) => `Elimina registrazione ${protocol}`,

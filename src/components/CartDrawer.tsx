@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
   Copy,
+  CreditCard,
   ExternalLink,
   Lock,
   Minus,
@@ -31,8 +32,10 @@ import type {
   CustomerInfo,
   Locale,
   OrderRecord,
+  PayPalConfig,
   Product,
 } from '../types';
+import { PayPalCheckoutBox } from './PayPalCheckoutBox';
 
 interface CartDrawerProps {
   open: boolean;
@@ -43,6 +46,7 @@ interface CartDrawerProps {
   catalog: Product[];
   cartTotal: number;
   customer: CustomerInfo;
+  paypalConfig: PayPalConfig;
   occupiedTables: Record<
     string,
     {
@@ -72,6 +76,7 @@ export function CartDrawer({
   catalog,
   cartTotal,
   customer,
+  paypalConfig,
   occupiedTables,
   onClose,
   onChangeQty,
@@ -81,15 +86,17 @@ export function CartDrawer({
   onRecordOrder,
   onNotify,
 }: CartDrawerProps) {
-  const [pixAgree, setPixAgree] = useState(false);
+  const [paypalAgree, setPaypalAgree] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [orderPreview, setOrderPreview] = useState<{
     protocol: string;
     message: string;
     url: string;
+    total: number;
     tableNumber?: string;
   } | null>(null);
   const [copied, setCopied] = useState(false);
+  const orderPreviewRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -104,7 +111,7 @@ export function CartDrawer({
   useEffect(() => {
     if (cart.length === 0) {
       setOrderPreview(null);
-      setPixAgree(false);
+      setPaypalAgree(false);
     }
   }, [cart.length]);
 
@@ -168,8 +175,8 @@ export function CartDrawer({
         return;
       }
 
-      if (!pixAgree) {
-        setValidationError(t.errPix);
+      if (!paypalAgree) {
+        setValidationError(t.errPayPal);
         return;
       }
     }
@@ -189,7 +196,14 @@ export function CartDrawer({
       protocol: payload.protocol,
       message: payload.message,
       url: payload.url,
+      total: payload.record.total,
       tableNumber: isTable ? normalizedSelectedTable : undefined,
+    });
+    window.requestAnimationFrame(() => {
+      orderPreviewRef.current?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
     });
     if (isTable) {
       onNotify(
@@ -655,7 +669,7 @@ export function CartDrawer({
                 </div>
               </div>
 
-              {/* Payment Info: Pay at Table vs PIX */}
+              {/* Payment Info: Table vs PayPal */}
               {isTable ? (
                 <div className="rounded-[3px] border border-[#f5a623]/55 bg-[#211d1a] p-4 text-[#f8f4ec]">
                   <div className="flex items-center justify-between gap-2">
@@ -672,37 +686,38 @@ export function CartDrawer({
                 </div>
               ) : (
                 <>
-                  <div className="rounded-[3px] bg-[#211d1a] p-4 text-[#f8f4ec]">
+                  <div className="rounded-[3px] border border-[#0070ba]/35 bg-[#16263a] p-4 text-[#f8f4ec]">
                     <div className="flex items-center justify-between gap-2">
-                      <strong className="text-xs font-extrabold uppercase tracking-[0.1em] text-[#f5a623]">
-                        {t.pixTitle}
+                      <strong className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-[0.1em] text-[#7cc4ff]">
+                        <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>{t.paypalTitle}</span>
                       </strong>
                       <span className="tabular-nums text-sm font-bold">
                         {formatMoney(cartTotal, currency, locale)}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-xs leading-relaxed text-[#d4cbc0]">
-                      {t.pixSubtitle}
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#d2e0ef]">
+                      {t.paypalSubtitle}
                     </p>
                   </div>
 
-                  <div className="rounded-[3px] border border-[#a83b2f]/35 bg-[#a83b2f]/10 p-3.5 text-xs leading-relaxed text-[#5c1e17]">
-                    <strong>{t.pixWarningPrefix}</strong> {t.pixWarningBody1}
-                    <strong>{t.pixWarningHighlight}</strong>
-                    {t.pixWarningBody2}
+                  <div className="rounded-[3px] border border-[#0070ba]/30 bg-[#0070ba]/10 p-3.5 text-xs leading-relaxed text-[#14304d]">
+                    <strong>{t.paypalWarningPrefix}</strong> {t.paypalWarningBody1}
+                    <strong>{t.paypalWarningHighlight}</strong>
+                    {t.paypalWarningBody2}
                   </div>
 
                   <label className="flex cursor-pointer items-start gap-2.5 text-xs leading-relaxed text-[#38312b]">
                     <input
                       type="checkbox"
-                      checked={pixAgree}
+                      checked={paypalAgree}
                       onChange={(e) => {
-                        setPixAgree(e.target.checked);
+                        setPaypalAgree(e.target.checked);
                         if (e.target.checked) setValidationError(null);
                       }}
-                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#638b25]"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-[#0070ba]"
                     />
-                    <span>{t.pixAgreeText}</span>
+                    <span>{t.paypalAgreeText}</span>
                   </label>
                 </>
               )}
@@ -721,57 +736,76 @@ export function CartDrawer({
                 </div>
               )}
 
-              {/* Generated Order Preview */}
+              {/* Generated Order Preview + PayPal Checkout */}
               {orderPreview && (
-                <div className="rounded-[3px] border border-[#638b25]/40 bg-white p-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <strong className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#456614]">
-                      {t.previewLabel} · {orderPreview.protocol}
-                    </strong>
+                <div ref={orderPreviewRef} className="space-y-3">
+                  <PayPalCheckoutBox
+                    protocol={orderPreview.protocol}
+                    amount={orderPreview.total}
+                    currency={currency}
+                    locale={locale}
+                    paypalConfig={paypalConfig}
+                    labels={{
+                      boxTitle: t.paypalBoxTitle,
+                      boxSubtitle: t.paypalBoxSubtitle,
+                      payNowButton: t.paypalPayNow,
+                      pendingConfigHint: t.paypalPendingConfigHint,
+                      sdkLoading: t.paypalSdkLoading,
+                      sdkFallback: t.paypalSdkFallback,
+                      secureBadge: t.paypalSecureBadge,
+                    }}
+                  />
+
+                  <div className="rounded-[3px] border border-[#638b25]/40 bg-white p-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <strong className="text-xs font-extrabold uppercase tracking-[0.08em] text-[#456614]">
+                        {t.previewLabel} · {orderPreview.protocol}
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={handleCopySummary}
+                        className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#d2c9bc] px-2.5 py-1 text-[11px] font-bold text-[#211d1a] hover:bg-[#f6f1e8]"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-[#638b25]" />
+                            <span>{t.copied}</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>{t.copySummary}</span>
+                          </>
+                        )}
+                      </button>
+                    </div>
+
+                    <pre className="mt-2.5 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-[2px] bg-[#f6f1e8] p-3 font-mono text-[11.5px] leading-relaxed text-[#211d1a]">
+                      {orderPreview.message}
+                    </pre>
+
+                    <a
+                      href={orderPreview.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[3px] bg-[#638b25] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition-colors hover:bg-[#6f9c2a]"
+                    >
+                      <span>{t.openWhatsApp}</span>
+                      <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                    </a>
+
                     <button
                       type="button"
-                      onClick={handleCopySummary}
-                      className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#d2c9bc] px-2.5 py-1 text-[11px] font-bold text-[#211d1a] hover:bg-[#f6f1e8]"
+                      onClick={() => {
+                        onClearCart();
+                        onUpdateCustomer({ tableNumber: '' });
+                        setOrderPreview(null);
+                      }}
+                      className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-[3px] border border-[#d2c9bc] bg-[#f6f1e8] px-4 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#211d1a] transition-colors hover:bg-[#ebe3d7]"
                     >
-                      {copied ? (
-                        <>
-                          <Check className="h-3.5 w-3.5 text-[#638b25]" />
-                          <span>{t.copied}</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" />
-                          <span>{t.copySummary}</span>
-                        </>
-                      )}
+                      {t.newOrderButton}
                     </button>
                   </div>
-
-                  <pre className="mt-2.5 max-h-48 overflow-y-auto whitespace-pre-wrap rounded-[2px] bg-[#f6f1e8] p-3 font-mono text-[11.5px] leading-relaxed text-[#211d1a]">
-                    {orderPreview.message}
-                  </pre>
-
-                  <a
-                    href={orderPreview.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-3 inline-flex h-11 w-full items-center justify-center gap-2 rounded-[3px] bg-[#638b25] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition-colors hover:bg-[#6f9c2a]"
-                  >
-                    <span>{t.openWhatsApp}</span>
-                    <ExternalLink className="h-4 w-4" aria-hidden="true" />
-                  </a>
-
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onClearCart();
-                      onUpdateCustomer({ tableNumber: '' });
-                      setOrderPreview(null);
-                    }}
-                    className="mt-2 inline-flex h-9 w-full items-center justify-center rounded-[3px] border border-[#d2c9bc] bg-[#f6f1e8] px-4 text-[11px] font-extrabold uppercase tracking-[0.07em] text-[#211d1a] transition-colors hover:bg-[#ebe3d7]"
-                  >
-                    {t.newOrderButton}
-                  </button>
                 </div>
               )}
             </div>
@@ -784,19 +818,24 @@ export function CartDrawer({
             type="button"
             disabled={cart.length === 0}
             onClick={handleGenerateOrder}
-            className={`inline-flex h-12 w-full items-center justify-center rounded-[3px] px-5 text-xs font-extrabold uppercase tracking-[0.08em] text-white transition-colors ${
+            className={`inline-flex h-12 w-full items-center justify-center gap-2 rounded-[3px] px-5 text-xs font-extrabold uppercase tracking-[0.08em] text-white transition-colors ${
               cart.length === 0
                 ? 'cursor-not-allowed bg-[#9a9389]'
-                : 'bg-[#638b25] hover:bg-[#6f9c2a]'
+                : 'bg-[#0070ba] hover:bg-[#005ea6]'
             }`}
           >
-            {cart.length === 0
-              ? t.ctaEmpty
-              : orderPreview
-                ? t.ctaUpdate
-                : isTable
-                  ? t.ctaGenerateTable
-                  : t.ctaGenerate}
+            {cart.length > 0 && (
+              <CreditCard className="h-4 w-4 shrink-0" aria-hidden="true" />
+            )}
+            <span>
+              {cart.length === 0
+                ? t.ctaEmpty
+                : orderPreview
+                  ? t.ctaUpdate
+                  : isTable
+                    ? t.ctaGenerateTable
+                    : t.ctaGenerate}
+            </span>
           </button>
         </div>
       </aside>

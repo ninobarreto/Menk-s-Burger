@@ -83,6 +83,7 @@ export default function App() {
     cart,
     customer,
     orders,
+    paypalConfig,
     occupiedTables,
     cartCount,
     cartTotal,
@@ -98,6 +99,7 @@ export default function App() {
     toggleOrderPaid,
     closeTableAccount,
     deleteOrder,
+    updatePayPalConfig,
   } = useMenksStore();
 
   const [locale, setLocale] = useState<Locale>(readInitialLocale);
@@ -383,6 +385,7 @@ export default function App() {
         catalog={catalog}
         cartTotal={cartTotal}
         customer={customer}
+        paypalConfig={paypalConfig}
         occupiedTables={occupiedTables}
         onClose={() => setCartOpen(false)}
         onChangeQty={changeCartQty}
@@ -415,6 +418,7 @@ export default function App() {
         editingProductId={editingProductId}
         catalog={catalog}
         orders={orders}
+        paypalConfig={paypalConfig}
         occupiedTables={occupiedTables}
         onClose={() => {
           setAdminOpen(false);
@@ -431,6 +435,7 @@ export default function App() {
         onRequestDeleteOrder={(order) =>
           setPendingConfirm({ kind: 'deleteOrder', order })
         }
+        onUpdatePayPalConfig={updatePayPalConfig}
         onChangePassword={handleChangeOwnerPassword}
         onLogout={handleOwnerLogout}
         onNotify={notify}

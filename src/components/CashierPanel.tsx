@@ -1,10 +1,12 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
+  AlertCircle,
   BarChart3,
   Calendar,
   CheckCircle2,
   Clock,
   Copy,
+  CreditCard,
   Download,
   Lock,
   RotateCcw,
@@ -14,7 +16,14 @@ import {
 } from 'lucide-react';
 import { formatMoney, getLocalDateKey, RESTAURANT_TABLES } from '../data/catalog';
 import type { Translations } from '../i18n/translations';
-import type { Currency, Locale, OrderMode, OrderRecord } from '../types';
+import type {
+  Currency,
+  Locale,
+  OrderMode,
+  OrderRecord,
+  PayPalConfig,
+} from '../types';
+import { extractHostedButtonId, sanitizePayPalUrl } from '../utils/paypal';
 
 export interface OccupiedTableInfo {
   tableNumber: string;
@@ -29,11 +38,13 @@ interface CashierPanelProps {
   locale: Locale;
   currency: Currency;
   orders: OrderRecord[];
+  paypalConfig: PayPalConfig;
   occupiedTables: Record<string, OccupiedTableInfo>;
   t: Translations['cashier'];
   onTogglePaid: (order: OrderRecord) => void;
   onCloseTable: (tableNumber: string) => void;
   onRequestDeleteOrder: (order: OrderRecord) => void;
+  onUpdatePayPalConfig: (config: PayPalConfig) => void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'error') => void;
 }
 
@@ -43,16 +54,47 @@ export function CashierPanel({
   locale,
   currency,
   orders,
+  paypalConfig,
   occupiedTables,
   t,
   onTogglePaid,
   onCloseTable,
   onRequestDeleteOrder,
+  onUpdatePayPalConfig,
   onNotify,
 }: CashierPanelProps) {
   const todayKey = getLocalDateKey();
   const [selectedDate, setSelectedDate] = useState<string>(todayKey);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [paypalButtonInput, setPaypalButtonInput] = useState(
+    paypalConfig.hostedButtonId
+  );
+  const [paypalUrlInput, setPaypalUrlInput] = useState(paypalConfig.paymentUrl);
+  const [paypalError, setPaypalError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPaypalButtonInput(paypalConfig.hostedButtonId);
+    setPaypalUrlInput(paypalConfig.paymentUrl);
+  }, [paypalConfig.hostedButtonId, paypalConfig.paymentUrl]);
+
+  const handleSavePayPal = (e: FormEvent) => {
+    e.preventDefault();
+    const rawUrl = paypalUrlInput.trim();
+    const cleanUrl = rawUrl ? sanitizePayPalUrl(rawUrl) : '';
+    if (rawUrl && !cleanUrl) {
+      setPaypalError(t.paypalInvalidUrlError);
+      return;
+    }
+    const cleanButtonId = extractHostedButtonId(paypalButtonInput);
+    setPaypalError(null);
+    onUpdatePayPalConfig({
+      hostedButtonId: cleanButtonId,
+      paymentUrl: cleanUrl ?? '',
+    });
+    setPaypalButtonInput(cleanButtonId);
+    setPaypalUrlInput(cleanUrl ?? '');
+    onNotify(t.paypalSavedToast, 'success');
+  };
 
   const ordersInPeriod = useMemo(() => {
     if (!selectedDate) return orders;
@@ -345,6 +387,85 @@ export function CashierPanel({
         </div>
       </div>
 
+      {/* PayPal Checkout Settings */}
+      <form
+        onSubmit={handleSavePayPal}
+        className="rounded-[3px] border border-[#0070ba]/30 bg-[#f4f8fc] p-4"
+      >
+        <div className="flex items-start gap-2.5">
+          <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-[2px] bg-[#003087] text-white">
+            <CreditCard className="h-4 w-4" aria-hidden="true" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="font-display text-xl uppercase leading-none text-[#003087]">
+              {t.paypalConfigTitle}
+            </h3>
+            <p className="mt-1 text-xs leading-relaxed text-[#354c66]">
+              {t.paypalConfigSubtitle}
+            </p>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+          <div>
+            <label
+              htmlFor="paypalButtonId"
+              className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#28405a]"
+            >
+              {t.paypalButtonIdLabel}
+            </label>
+            <input
+              id="paypalButtonId"
+              type="text"
+              placeholder={t.paypalButtonIdPlaceholder}
+              value={paypalButtonInput}
+              onChange={(e) => {
+                setPaypalButtonInput(e.target.value);
+                if (paypalError) setPaypalError(null);
+              }}
+              className="h-9 w-full rounded-[2px] border border-[#b9cde0] bg-white px-3 font-mono text-xs text-[#16263a]"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="paypalPaymentUrl"
+              className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#28405a]"
+            >
+              {t.paypalLinkLabel}
+            </label>
+            <input
+              id="paypalPaymentUrl"
+              type="url"
+              placeholder={t.paypalLinkPlaceholder}
+              value={paypalUrlInput}
+              onChange={(e) => {
+                setPaypalUrlInput(e.target.value);
+                if (paypalError) setPaypalError(null);
+              }}
+              className="h-9 w-full rounded-[2px] border border-[#b9cde0] bg-white px-3 text-xs text-[#16263a]"
+            />
+          </div>
+
+          <button
+            type="submit"
+            className="h-9 rounded-[2px] bg-[#0070ba] px-4 text-[11px] font-extrabold uppercase tracking-[0.06em] text-white transition-colors hover:bg-[#005ea6]"
+          >
+            {t.paypalSaveButton}
+          </button>
+        </div>
+
+        {paypalError && (
+          <p
+            role="alert"
+            className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#7a2016]"
+          >
+            <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{paypalError}</span>
+          </p>
+        )}
+      </form>
+
       {/* Live Tables Occupancy & Release Board */}
       <div className="rounded-[3px] border border-[#e2dad0] bg-white p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -600,7 +721,7 @@ export function CashierPanel({
                               ? t.statusPaid
                               : isTable
                                 ? t.statusPendingTable
-                                : t.statusPendingPix}
+                                : t.statusPendingPayPal}
                           </span>
                         </span>
                       </div>

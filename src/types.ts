@@ -65,9 +65,14 @@ export interface OrderRecord {
   notes: string;
   items: OrderRecordItem[];
   total: number;
-  paymentMethod: 'pix' | 'mesa';
+  paymentMethod: 'paypal' | 'mesa';
   paymentStatus: OrderPaymentStatus;
   paidAt: string | null;
+}
+
+export interface PayPalConfig {
+  hostedButtonId: string;
+  paymentUrl: string;
 }
 
 export interface ToastMessage {

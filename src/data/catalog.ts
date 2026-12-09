@@ -369,12 +369,12 @@ export function buildWhatsAppMessage(
       : 'PICKUP AT LOCATION';
 
   const paymentLineIt = isTable
-    ? 'Pagamento al tavolo al termine del servizio.'
-    : 'Pagamento tramite PIX. Sono consapevole che l’ordine verrà rilasciato solo dopo l’invio e la conferma della ricevuta sul WhatsApp del locale.';
+    ? 'Pagamento tramite PayPal o al tavolo alla chiusura del conto.'
+    : 'Pagamento tramite PayPal. Sono consapevole che l’ordine verrà preparato e rilasciato dopo la conferma del pagamento PayPal.';
 
   const paymentLineEn = isTable
-    ? 'Payment at the table at the end of service.'
-    : 'Payment via PIX. I understand that the order will only be released after sending and confirming the payment receipt on our WhatsApp.';
+    ? 'Payment via PayPal or at the table when closing the bill.'
+    : 'Payment via PayPal. I understand that the order will be prepared and released after PayPal payment confirmation.';
 
   const phoneLine = customer.customerPhone.trim()
     ? `WhatsApp: ${customer.customerPhone.trim()}`
@@ -441,7 +441,7 @@ export function buildWhatsAppMessage(
     notes: customer.orderNotes.trim(),
     items: recordItems,
     total,
-    paymentMethod: isTable ? 'mesa' : 'pix',
+    paymentMethod: isTable ? 'mesa' : 'paypal',
     paymentStatus: 'pendente',
     paidAt: null,
   };

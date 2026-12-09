@@ -6,13 +6,25 @@ import {
   normalizeTableNumber,
   SEED_CATALOG,
 } from '../data/catalog';
-import type { CartItem, CustomerInfo, OrderRecord, Product } from '../types';
+import type {
+  CartItem,
+  CustomerInfo,
+  OrderRecord,
+  PayPalConfig,
+  Product,
+} from '../types';
+import {
+  extractHostedButtonId,
+  getDefaultPayPalConfig,
+  sanitizePayPalUrl,
+} from '../utils/paypal';
 
 const STORAGE_KEYS = {
   catalog: 'menks_catalog_v2',
   cart: 'menks_cart',
   customer: 'menks_customer',
   orders: 'menks_orders',
+  paypal: 'menks_paypal_config_v1',
 } as const;
 
 function readStorage<T>(key: string, fallback: T): T {
@@ -50,8 +62,26 @@ export function useMenksStore() {
   }));
 
   const [orders, setOrders] = useState<OrderRecord[]>(() => {
-    const stored = readStorage<OrderRecord[]>(STORAGE_KEYS.orders, []);
-    return Array.isArray(stored) ? stored : [];
+    const stored = readStorage<Array<OrderRecord & { paymentMethod?: string }>>(
+      STORAGE_KEYS.orders,
+      []
+    );
+    if (!Array.isArray(stored)) return [];
+    return stored.map((order) => ({
+      ...order,
+      paymentMethod: order.paymentMethod === 'mesa' ? 'mesa' : 'paypal',
+    }));
+  });
+
+  const [paypalConfig, setPaypalConfig] = useState<PayPalConfig>(() => {
+    const fallback = getDefaultPayPalConfig();
+    const stored = readStorage<Partial<PayPalConfig>>(STORAGE_KEYS.paypal, fallback);
+    const storedButtonId = extractHostedButtonId(String(stored.hostedButtonId ?? ''));
+    const storedUrl = sanitizePayPalUrl(String(stored.paymentUrl ?? '')) ?? '';
+    return {
+      hostedButtonId: storedButtonId || fallback.hostedButtonId,
+      paymentUrl: storedUrl || fallback.paymentUrl,
+    };
   });
 
   // Normalize cart whenever catalog changes (removes deleted or unpriced items)
@@ -98,6 +128,14 @@ export function useMenksStore() {
       // Ignore storage quota errors cleanly
     }
   }, [orders]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEYS.paypal, JSON.stringify(paypalConfig));
+    } catch {
+      // Ignore storage quota errors cleanly
+    }
+  }, [paypalConfig]);
 
   const cartCount = useMemo(
     () => normalizedCart.reduce((sum, item) => sum + item.qty, 0),
@@ -264,11 +302,19 @@ export function useMenksStore() {
     setOrders((prev) => prev.filter((o) => o.id !== orderId));
   }, []);
 
+  const updatePayPalConfig = useCallback((next: PayPalConfig) => {
+    setPaypalConfig({
+      hostedButtonId: extractHostedButtonId(next.hostedButtonId),
+      paymentUrl: sanitizePayPalUrl(next.paymentUrl) ?? '',
+    });
+  }, []);
+
   return {
     catalog,
     cart: normalizedCart,
     customer,
     orders,
+    paypalConfig,
     occupiedTables,
     cartCount,
     cartTotal,
@@ -284,5 +330,6 @@ export function useMenksStore() {
     toggleOrderPaid,
     closeTableAccount,
     deleteOrder,
+    updatePayPalConfig,
   };
 }
