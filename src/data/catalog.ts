@@ -89,18 +89,36 @@ export function normalizeTableNumber(raw: string): string {
 }
 
 export const MENU_IMAGES = {
-  toscanoWedges: '/assets/aistudio/01-20261209-162935-bf67cd_37b2a1c3.jpg',
-  studentCombo: '/assets/aistudio/02-20261209-162935-6d848f_32c28380.jpg',
-  tendersBox: '/assets/aistudio/03-20261209-162935-f2a2e8_78113585.jpg',
-  mixCrispyBox: '/assets/aistudio/04-20261209-162935-774b70_6fa89b46.jpg',
-  toscanoRustico: '/assets/aistudio/05-20261209-162938-e14de7_e05a9a2d.jpg',
-  baconClassicFries: '/assets/aistudio/06-20261209-162938-a81260_cedd33d2.jpg',
-  doubleBaconCheddar: '/assets/aistudio/07-20261209-162938-b9f1c1_f676e31e.jpg',
-  menksClassico: '/assets/aistudio/08-20261209-162938-8c3e01_9d0de3f6.jpg',
-  smokyBbqOnion: '/assets/aistudio/09-20261209-162940-4f5aaa_1c83e7f8.jpg',
-  crispyChickenBbq: '/assets/aistudio/10-20261209-162940-8651bf_9d0137e5.jpg',
-  cheddarBaconFries: '/assets/aistudio/11-20261209-162940-02afcb_6994de7e.jpg',
+  toscanoWedges: '/assets/aistudio/01-20261209-182836-e7ddcd_12af8ded.webp',
+  studentCombo: '/assets/aistudio/02-20261209-182836-f945b1_bf38f9ed.webp',
+  tendersBox: '/assets/aistudio/03-20261209-182836-fade30_68241968.webp',
+  mixCrispyBox: '/assets/aistudio/04-20261209-182836-68beec_246a925d.webp',
+  toscanoRustico: '/assets/aistudio/05-20261209-182839-43d7d3_7d453e62.webp',
+  baconClassicFries: '/assets/aistudio/06-20261209-182839-202caa_1a5e57ab.webp',
+  doubleBaconCheddar: '/assets/aistudio/07-20261209-182839-262321_f071820e.webp',
+  menksClassico: '/assets/aistudio/08-20261209-182839-445ff3_86cfc85f.webp',
+  smokyBbqOnion: '/assets/aistudio/09-20261209-182842-c4fb3d_cad7cb40.webp',
+  crispyChickenBbq: '/assets/aistudio/10-20261209-182841-f3cd38_54e4a22d.webp',
+  cheddarBaconFries: '/assets/aistudio/11-20261209-182842-0d5b4f_c64da97d.webp',
 } as const;
+
+const LEGACY_MENU_IMAGE_MAP: Record<string, string> = {
+  '/assets/aistudio/01-20261209-162935-bf67cd_37b2a1c3.jpg': MENU_IMAGES.toscanoWedges,
+  '/assets/aistudio/02-20261209-162935-6d848f_32c28380.jpg': MENU_IMAGES.studentCombo,
+  '/assets/aistudio/03-20261209-162935-f2a2e8_78113585.jpg': MENU_IMAGES.tendersBox,
+  '/assets/aistudio/04-20261209-162935-774b70_6fa89b46.jpg': MENU_IMAGES.mixCrispyBox,
+  '/assets/aistudio/05-20261209-162938-e14de7_e05a9a2d.jpg': MENU_IMAGES.toscanoRustico,
+  '/assets/aistudio/06-20261209-162938-a81260_cedd33d2.jpg': MENU_IMAGES.baconClassicFries,
+  '/assets/aistudio/07-20261209-162938-b9f1c1_f676e31e.jpg': MENU_IMAGES.doubleBaconCheddar,
+  '/assets/aistudio/08-20261209-162938-8c3e01_9d0de3f6.jpg': MENU_IMAGES.menksClassico,
+  '/assets/aistudio/09-20261209-162940-4f5aaa_1c83e7f8.jpg': MENU_IMAGES.smokyBbqOnion,
+  '/assets/aistudio/10-20261209-162940-8651bf_9d0137e5.jpg': MENU_IMAGES.crispyChickenBbq,
+  '/assets/aistudio/11-20261209-162940-02afcb_6994de7e.jpg': MENU_IMAGES.cheddarBaconFries,
+};
+
+export function normalizeProductImage(raw: string): string {
+  return LEGACY_MENU_IMAGE_MAP[raw] ?? raw;
+}
 
 export const SEED_CATALOG: Product[] = [
   {

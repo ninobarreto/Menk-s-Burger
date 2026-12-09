@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_CUSTOMER,
   normalizeProductCategory,
+  normalizeProductImage,
   normalizeTableNumber,
   SEED_CATALOG,
 } from '../data/catalog';
@@ -34,6 +35,7 @@ export function useMenksStore() {
     return stored.map((item) => ({
       ...item,
       category: normalizeProductCategory(String(item.category)),
+      image: normalizeProductImage(String(item.image ?? '')),
     }));
   });
 
