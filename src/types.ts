@@ -2,10 +2,12 @@ export type Locale = 'en' | 'it';
 export type Currency = 'EUR' | 'USD';
 
 export type ProductCategory =
-  | 'Burgers'
-  | 'Pinsas'
-  | 'Street Food'
-  | 'Acompanhamentos'
+  | 'Classica'
+  | 'Chicken'
+  | 'Toscano'
+  | 'Internationali'
+  | 'Tenders'
+  | 'Estudentes'
   | 'Bebidas';
 
 export interface Product {

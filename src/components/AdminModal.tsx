@@ -15,6 +15,7 @@ import {
   BRAND_IMAGES,
   formatMoney,
   getCurrencySymbol,
+  normalizeProductCategory,
   PRODUCT_CATEGORIES,
   SEED_CATALOG_MAP,
 } from '../data/catalog';
@@ -75,7 +76,7 @@ export function AdminModal({
   const [productId, setProductId] = useState('');
   const [name, setName] = useState('');
   const [priceStr, setPriceStr] = useState('');
-  const [category, setCategory] = useState<ProductCategory>('Burgers');
+  const [category, setCategory] = useState<ProductCategory>('Classica');
   const [badge, setBadge] = useState('');
   const [description, setDescription] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -96,7 +97,7 @@ export function AdminModal({
     setProductId('');
     setName('');
     setPriceStr('');
-    setCategory('Burgers');
+    setCategory('Classica');
     setBadge('');
     setDescription('');
     setImageUrl('');
@@ -110,7 +111,7 @@ export function AdminModal({
     setProductId(prod.id);
     setName(localized.name);
     setPriceStr(prod.price != null ? String(prod.price) : '');
-    setCategory(prod.category);
+    setCategory(normalizeProductCategory(String(prod.category)));
     setBadge(localized.badge || '');
     setDescription(localized.description || '');
     setImageUrl('');

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   DEFAULT_CUSTOMER,
+  normalizeProductCategory,
   normalizeTableNumber,
   SEED_CATALOG,
 } from '../data/catalog';
@@ -27,7 +28,13 @@ function readStorage<T>(key: string, fallback: T): T {
 export function useMenksStore() {
   const [catalog, setCatalog] = useState<Product[]>(() => {
     const stored = readStorage<Product[]>(STORAGE_KEYS.catalog, SEED_CATALOG);
-    return Array.isArray(stored) && stored.length > 0 ? stored : structuredClone(SEED_CATALOG);
+    if (!Array.isArray(stored) || stored.length === 0) {
+      return structuredClone(SEED_CATALOG);
+    }
+    return stored.map((item) => ({
+      ...item,
+      category: normalizeProductCategory(String(item.category)),
+    }));
   });
 
   const [cart, setCart] = useState<CartItem[]>(() => {

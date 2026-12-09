@@ -21,12 +21,29 @@ export const BRAND_IMAGES = {
 } as const;
 
 export const PRODUCT_CATEGORIES: ProductCategory[] = [
-  'Burgers',
-  'Pinsas',
-  'Street Food',
-  'Acompanhamentos',
+  'Classica',
+  'Chicken',
+  'Toscano',
+  'Internationali',
+  'Tenders',
+  'Estudentes',
   'Bebidas',
 ];
+
+const LEGACY_CATEGORY_MAP: Record<string, ProductCategory> = {
+  Burgers: 'Classica',
+  Pinsas: 'Toscano',
+  'Street Food': 'Internationali',
+  Acompanhamentos: 'Tenders',
+  Bebidas: 'Bebidas',
+};
+
+export function normalizeProductCategory(raw: string): ProductCategory {
+  if ((PRODUCT_CATEGORIES as string[]).includes(raw)) {
+    return raw as ProductCategory;
+  }
+  return LEGACY_CATEGORY_MAP[raw] ?? 'Classica';
+}
 
 export const RESTAURANT_TABLES = [
   '01',
@@ -61,7 +78,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-1',
     name: 'Menk’s Classic',
-    category: 'Burgers',
+    category: 'Classica',
     badge: 'Burger',
     description:
       'Pão macio com gergelim, blend artesanal suculento, queijo derretido e vegetais frescos da casa.',
@@ -71,7 +88,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-2',
     name: 'Double Trouble',
-    category: 'Burgers',
+    category: 'Internationali',
     badge: 'Duplo',
     description:
       'Dois blends selados na chapa, queijo duplo bem derretido e molho especial Menk’s.',
@@ -81,7 +98,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-3',
     name: 'Cheese Burger',
-    category: 'Burgers',
+    category: 'Classica',
     badge: 'Clássico',
     description:
       'A receita direta ao ponto: carne grelhada, queijo generoso e pão tostado na manteiga.',
@@ -91,7 +108,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-4',
     name: 'Pinsa da Casa',
-    category: 'Pinsas',
+    category: 'Toscano',
     badge: 'Pinsa',
     description:
       'Massa leve e crocante estilo romana com cobertura artesanal da casa. Consulte sabores do dia.',
@@ -101,7 +118,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-5',
     name: 'Pinsa Especial',
-    category: 'Pinsas',
+    category: 'Toscano',
     badge: 'Especial',
     description:
       'Nossa pinsa de longa fermentação com seleção especial de ingredientes frescos e toque italiano.',
@@ -111,7 +128,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-6',
     name: 'Batata Crocante',
-    category: 'Acompanhamentos',
+    category: 'Tenders',
     badge: 'Acompanhamento',
     description:
       'Porção dourada e sequinha, temperada na hora para dividir à mesa.',
@@ -121,7 +138,7 @@ export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-7',
     name: 'Street Dog',
-    category: 'Street Food',
+    category: 'Estudentes',
     badge: 'Street food',
     description:
       'Cachorro-quente artesanal com pegada de rua, pão macio e molho da casa.',
