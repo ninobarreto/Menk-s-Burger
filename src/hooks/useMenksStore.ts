@@ -8,7 +8,7 @@ import {
 import type { CartItem, CustomerInfo, OrderRecord, Product } from '../types';
 
 const STORAGE_KEYS = {
-  catalog: 'menks_catalog',
+  catalog: 'menks_catalog_v2',
   cart: 'menks_cart',
   customer: 'menks_customer',
   orders: 'menks_orders',

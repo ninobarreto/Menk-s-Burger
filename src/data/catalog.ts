@@ -9,8 +9,22 @@ import type {
   ProductCategory,
 } from '../types';
 
-export const WHATSAPP_NUMBER = '5571992129125';
-export const WHATSAPP_DISPLAY = '(71) 99212-9125';
+export const WHATSAPP_NUMBER = '393516516066';
+export const WHATSAPP_DISPLAY = '+39 351 651 6066';
+
+export const BUSINESS_INFO = {
+  legalName: 'MENK FOOD HOUSE DI',
+  streetAddress: 'Via Corso Gramsci 105A',
+  postalCode: '51100',
+  city: 'Pistoia',
+  province: 'PT',
+  countryCode: 'IT',
+  fullAddressIt: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italia',
+  fullAddressEn: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italy',
+  phone: '+39 351 651 6066',
+  regCode: '02145240475',
+  mapsQuery: 'Via Corso Gramsci 105A, 51100 Pistoia PT, Italia',
+} as const;
 
 export const BRAND_IMAGES = {
   logo: '/assets/menks/logo.jpg',
@@ -74,94 +88,148 @@ export function normalizeTableNumber(raw: string): string {
   return cleaned.toUpperCase();
 }
 
+export const MENU_IMAGES = {
+  toscanoWedges: '/assets/aistudio/01-20261209-162935-bf67cd_37b2a1c3.jpg',
+  studentCombo: '/assets/aistudio/02-20261209-162935-6d848f_32c28380.jpg',
+  tendersBox: '/assets/aistudio/03-20261209-162935-f2a2e8_78113585.jpg',
+  mixCrispyBox: '/assets/aistudio/04-20261209-162935-774b70_6fa89b46.jpg',
+  toscanoRustico: '/assets/aistudio/05-20261209-162938-e14de7_e05a9a2d.jpg',
+  baconClassicFries: '/assets/aistudio/06-20261209-162938-a81260_cedd33d2.jpg',
+  doubleBaconCheddar: '/assets/aistudio/07-20261209-162938-b9f1c1_f676e31e.jpg',
+  menksClassico: '/assets/aistudio/08-20261209-162938-8c3e01_9d0de3f6.jpg',
+  smokyBbqOnion: '/assets/aistudio/09-20261209-162940-4f5aaa_1c83e7f8.jpg',
+  crispyChickenBbq: '/assets/aistudio/10-20261209-162940-8651bf_9d0137e5.jpg',
+  cheddarBaconFries: '/assets/aistudio/11-20261209-162940-02afcb_6994de7e.jpg',
+} as const;
+
 export const SEED_CATALOG: Product[] = [
   {
     id: 'mb-1',
-    name: 'Menk’s Classic',
+    name: 'Menk’s Classico',
     category: 'Classica',
-    badge: 'Burger',
+    badge: 'Classico',
     description:
-      'Pão macio com gergelim, blend artesanal suculento, queijo derretido e vegetais frescos da casa.',
-    image: BRAND_IMAGES.full,
-    price: 12.9,
+      'Pane morbido al sesamo, burger artigianale succoso, crema di formaggio fuso, lattuga croccante, pomodoro e cetriolini.',
+    image: MENU_IMAGES.menksClassico,
+    price: 11.5,
   },
   {
     id: 'mb-2',
-    name: 'Double Trouble',
-    category: 'Internationali',
-    badge: 'Duplo',
-    description:
-      'Dois blends selados na chapa, queijo duplo bem derretido e molho especial Menk’s.',
-    image: BRAND_IMAGES.cut,
-    price: 15.9,
-  },
-  {
-    id: 'mb-3',
-    name: 'Cheese Burger',
+    name: 'Bacon Classic & Fries',
     category: 'Classica',
-    badge: 'Clássico',
+    badge: 'Con patatine',
     description:
-      'A receita direta ao ponto: carne grelhada, queijo generoso e pão tostado na manteiga.',
-    image: BRAND_IMAGES.hand,
-    price: 10.9,
-  },
-  {
-    id: 'mb-4',
-    name: 'Pinsa da Casa',
-    category: 'Toscano',
-    badge: 'Pinsa',
-    description:
-      'Massa leve e crocante estilo romana com cobertura artesanal da casa. Consulte sabores do dia.',
-    image: BRAND_IMAGES.logo,
+      'Pane al sesamo, burger alla griglia, bacon croccante, salsa bianca cremosa, pomodoro, lattuga e bicchiere di patatine Menk’s.',
+    image: MENU_IMAGES.baconClassicFries,
     price: 14.5,
   },
   {
-    id: 'mb-5',
-    name: 'Pinsa Especial',
-    category: 'Toscano',
-    badge: 'Especial',
+    id: 'mb-3',
+    name: 'Crispy Chicken BBQ',
+    category: 'Chicken',
+    badge: 'Chicken',
     description:
-      'Nossa pinsa de longa fermentação com seleção especial de ingredientes frescos e toque italiano.',
-    image: BRAND_IMAGES.wall,
-    price: 16.9,
+      'Filetto di pollo croccante panato, salsa BBQ affumicata, lattuga fresca, pomodoro e cetriolini su pane al sesamo.',
+    image: MENU_IMAGES.crispyChickenBbq,
+    price: 11.9,
+  },
+  {
+    id: 'mb-4',
+    name: 'Toscano ai Cereali & Patate',
+    category: 'Toscano',
+    badge: 'Toscano',
+    description:
+      'Pane rustico ai cereali e semi, burger alla griglia, formaggio fuso, salsa cremosa della casa e patate rustiche.',
+    image: MENU_IMAGES.toscanoWedges,
+    price: 14.9,
+  },
+  {
+    id: 'mb-5',
+    name: 'Toscano Rustico',
+    category: 'Toscano',
+    badge: 'Ai cereali',
+    description:
+      'Pane ai semi croccante fuori e soffice dentro, carne selezionata, cheddar fuso, pomodoro fresco, lattuga e maionese.',
+    image: MENU_IMAGES.toscanoRustico,
+    price: 12.5,
   },
   {
     id: 'mb-6',
-    name: 'Batata Crocante',
-    category: 'Tenders',
-    badge: 'Acompanhamento',
+    name: 'Double Bacon Cheddar',
+    category: 'Internationali',
+    badge: 'Doppio',
     description:
-      'Porção dourada e sequinha, temperada na hora para dividir à mesa.',
-    image: BRAND_IMAGES.full,
-    price: 5.9,
+      'Doppio burger succoso, cheddar filante, fette di bacon croccante, cetriolini, pomodoro, lattuga e salsa speciale Menk’s.',
+    image: MENU_IMAGES.doubleBaconCheddar,
+    price: 15.9,
   },
   {
     id: 'mb-7',
-    name: 'Street Dog',
-    category: 'Estudentes',
-    badge: 'Street food',
+    name: 'Smoky BBQ Crispy Onion',
+    category: 'Internationali',
+    badge: 'BBQ',
     description:
-      'Cachorro-quente artesanal com pegada de rua, pão macio e molho da casa.',
-    image: BRAND_IMAGES.hand,
-    price: 8.9,
+      'Burger alla piastra con salsa BBQ intensa, cipolla croccante dorata, cetriolini, pomodoro fresco e lattuga su pane al sesamo.',
+    image: MENU_IMAGES.smokyBbqOnion,
+    price: 13.5,
   },
   {
     id: 'mb-8',
-    name: 'Refrigerante',
-    category: 'Bebidas',
-    badge: 'Gelado',
+    name: 'Box Chicken Tenders & Fries',
+    category: 'Tenders',
+    badge: 'Tenders',
     description:
-      'Lata bem gelada. Consulte os sabores disponíveis com a equipe no WhatsApp.',
+      'Filetti di pollo dorati e croccanti serviti con bicchiere di patatine fritte e tris di salse Menk’s.',
+    image: MENU_IMAGES.tendersBox,
+    price: 12.9,
+  },
+  {
+    id: 'mb-9',
+    name: 'Mix Crispy Box',
+    category: 'Tenders',
+    badge: 'Da condividere',
+    description:
+      'Selezione di sfizi fritti croccanti — bocconcini di pollo, bastoncini filanti e crocchette — accompagnati da tre salse.',
+    image: MENU_IMAGES.mixCrispyBox,
+    price: 11.5,
+  },
+  {
+    id: 'mb-10',
+    name: 'Patatine Cheddar & Bacon',
+    category: 'Tenders',
+    badge: 'Sfizio',
+    description:
+      'Patatine dorate e croccanti ricoperte di calda crema al cheddar e cubetti di bacon croccante.',
+    image: MENU_IMAGES.cheddarBaconFries,
+    price: 6.9,
+  },
+  {
+    id: 'mb-11',
+    name: 'Menù Studenti Combo',
+    category: 'Estudentes',
+    badge: 'Combo',
+    description:
+      'Doppio burger a tre piani con cheddar, bacon e salsa BBQ, accompagnato da patatine Menk’s e bibita in lattina.',
+    image: MENU_IMAGES.studentCombo,
+    price: 13.9,
+  },
+  {
+    id: 'mb-12',
+    name: 'Bibita in Lattina',
+    category: 'Bebidas',
+    badge: 'Fresca',
+    description:
+      'Lattina ghiacciata (Coca-Cola, Coca-Cola Zero, Fanta, Sprite). Chiedi i gusti disponibili al team.',
     image: BRAND_IMAGES.wall,
     price: 3.5,
   },
   {
-    id: 'mb-9',
-    name: 'Cerveja',
+    id: 'mb-13',
+    name: 'Birra',
     category: 'Bebidas',
-    badge: 'Bebidas',
+    badge: 'Bevande',
     description:
-      'Long neck gelada para acompanhar o burger ou a pinsa. Consulte rótulos disponíveis.',
+      'Birra fresca per accompagnare il tuo burger o i tenders. Chiedi le etichette disponibili al team.',
     image: BRAND_IMAGES.logo,
     price: 5.5,
   },
@@ -201,21 +269,10 @@ export function formatMoney(
 }
 
 export function formatPhoneMask(raw: string): string {
-  const digits = raw.replace(/\D/g, '').slice(0, 11);
-  if (digits.length > 10) {
-    return digits.replace(/^(\d{2})(\d{5})(\d{0,4}).*/, (_, a, b, c) =>
-      `(${a}) ${b}${c ? `-${c}` : ''}`
-    );
-  }
-  if (digits.length > 6) {
-    return digits.replace(/^(\d{2})(\d{4})(\d{0,4}).*/, (_, a, b, c) =>
-      `(${a}) ${b}${c ? `-${c}` : ''}`
-    );
-  }
-  if (digits.length > 2) {
-    return digits.replace(/^(\d{2})(\d{0,5})/, (_, a, b) => `(${a}) ${b}`);
-  }
-  return digits ? `(${digits}` : '';
+  const trimmed = raw.trimStart();
+  const hasPlus = trimmed.startsWith('+');
+  const cleaned = trimmed.replace(/[^\d\s()-]/g, '').slice(0, 19);
+  return `${hasPlus ? '+' : ''}${cleaned}`;
 }
 
 export function isValidEmail(email: string): boolean {

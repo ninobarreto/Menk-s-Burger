@@ -1,5 +1,10 @@
 import { ArrowUpRight, Clock, Lock, MapPin, MessageCircle } from 'lucide-react';
-import { BRAND_IMAGES, WHATSAPP_DISPLAY, WHATSAPP_NUMBER } from '../data/catalog';
+import {
+  BRAND_IMAGES,
+  BUSINESS_INFO,
+  WHATSAPP_DISPLAY,
+  WHATSAPP_NUMBER,
+} from '../data/catalog';
 import type { Translations } from '../i18n/translations';
 
 interface LocationAndFooterProps {
@@ -14,6 +19,12 @@ export function LocationAndFooter({
   onOpenOwnerArea,
 }: LocationAndFooterProps) {
   const waUrl = `https://wa.me/${WHATSAPP_NUMBER}`;
+  const mapsDirectionsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+    BUSINESS_INFO.mapsQuery
+  )}`;
+  const mapsEmbedUrl = `https://maps.google.com/maps?q=${encodeURIComponent(
+    BUSINESS_INFO.mapsQuery
+  )}&t=&z=16&ie=UTF8&iwloc=&output=embed`;
   const currentYear = new Date().getFullYear();
 
   return (
@@ -40,7 +51,12 @@ export function LocationAndFooter({
               </p>
 
               <div className="mt-6 grid gap-3">
-                <div className="flex items-center gap-3.5 rounded-[3px] border border-white/10 bg-[#211d1a] p-4">
+                <a
+                  href={mapsDirectionsUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-3.5 rounded-[3px] border border-white/10 bg-[#211d1a] p-4 transition-colors duration-150 hover:border-[#f5a623]/50"
+                >
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#f5a623]/15 text-[#f5a623]">
                     <MapPin className="h-5 w-5" aria-hidden="true" />
                   </span>
@@ -48,11 +64,14 @@ export function LocationAndFooter({
                     <span className="block text-[10px] font-extrabold uppercase tracking-[0.1em] text-[#a99f92]">
                       {t.regionLabel}
                     </span>
-                    <strong className="text-sm font-bold text-[#f8f4ec]">
+                    <strong className="block text-sm font-bold text-[#f8f4ec]">
                       {t.regionValue}
                     </strong>
+                    <span className="mt-0.5 block text-[11px] text-[#a99f92]">
+                      {BUSINESS_INFO.legalName} · RegCode {BUSINESS_INFO.regCode} ({BUSINESS_INFO.countryCode})
+                    </span>
                   </div>
-                </div>
+                </a>
 
                 <a
                   href={waUrl}
@@ -102,14 +121,14 @@ export function LocationAndFooter({
             </div>
           </div>
 
-          {/* Embedded Map of Italy */}
+          {/* Embedded Map — Via Corso Gramsci 105A, Pistoia */}
           <div className="min-h-[380px] overflow-hidden rounded-[3px] border border-white/15 bg-[#25201d]">
             <iframe
               title={t.mapTitle}
-              src="https://maps.google.com/maps?q=Italia&t=&z=5&ie=UTF8&iwloc=&output=embed"
+              src={mapsEmbedUrl}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-full min-h-[380px] w-full border-0 grayscale-[0.55] contrast-[0.95]"
+              className="h-full min-h-[380px] w-full border-0 grayscale-[0.35] contrast-[0.98]"
             />
           </div>
         </div>
@@ -149,6 +168,9 @@ export function LocationAndFooter({
               />
               <p className="mt-2 text-xs italic text-[#cfc5b9]">
                 Il gusto di strada, il calore di casa.
+              </p>
+              <p className="mt-2 text-[11.5px] leading-relaxed text-[#9f958a]">
+                {BUSINESS_INFO.legalName} · {t.regionValue} · Tel: {WHATSAPP_DISPLAY}
               </p>
             </div>
 

@@ -66,8 +66,8 @@ function ProductCard({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-[3px] bg-[#f7f3eb] text-[#211d1a] shadow-[0_8px_22px_rgba(0,0,0,0.2)] transition-transform duration-200 hover:-translate-y-1">
-      {/* Uniform 225px Media Container */}
-      <div className="relative h-[225px] w-full overflow-hidden bg-[#28231f]">
+      {/* Uniform 248px Media Container */}
+      <div className="relative h-[248px] w-full overflow-hidden bg-[#28231f]">
         {!imgFailed ? (
           <img
             src={product.image || BRAND_IMAGES.logo}
@@ -76,7 +76,7 @@ function ProductCard({
             referrerPolicy="no-referrer"
             onError={() => setImgFailed(true)}
             className={`h-full w-full transition-transform duration-300 group-hover:scale-[1.03] ${
-              isLogoImage ? 'object-contain p-5' : 'object-cover'
+              isLogoImage ? 'object-contain p-5' : 'object-cover object-[50%_72%]'
             }`}
           />
         ) : (

@@ -151,7 +151,7 @@ export function CartDrawer({
       const phoneDigits = customer.customerPhone.replace(/\D/g, '');
       if (
         !customer.customerName.trim() ||
-        phoneDigits.length < 10 ||
+        phoneDigits.length < 8 ||
         !isValidEmail(customer.customerEmail)
       ) {
         setValidationError(t.errContact);
@@ -604,7 +604,7 @@ export function CartDrawer({
                     type="tel"
                     inputMode="tel"
                     autoComplete="tel"
-                    maxLength={15}
+                    maxLength={20}
                     placeholder={t.phonePlaceholder}
                     value={customer.customerPhone}
                     onChange={(e) =>

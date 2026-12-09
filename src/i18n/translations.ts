@@ -336,7 +336,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       currencyLabel: 'Currency',
     },
     hero: {
-      country: 'ITALY',
+      country: 'PISTOIA · ITALY',
       headlineLine1: 'The taste of the street.',
       headlineLine2Prefix: 'The warmth of ',
       headlineLine2Accent: 'home.',
@@ -474,15 +474,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       eyebrow: 'Where to find us',
       titleLine1: 'Find us',
       titleLine2Prefix: 'in ',
-      titleLine2Accent: 'Italy.',
-      lede: 'For our exact address, opening hours, and delivery coverage, message our team on WhatsApp.',
-      regionLabel: 'Region',
-      regionValue: 'Italy',
-      whatsappLabel: 'WhatsApp',
+      titleLine2Accent: 'Pistoia.',
+      lede: 'Visit us at Via Corso Gramsci 105A, Pistoia (PT), Italy, or message our team on WhatsApp for opening hours and delivery.',
+      regionLabel: 'Address',
+      regionValue: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italy',
+      whatsappLabel: 'Phone / WhatsApp',
       hoursLabel: 'Hours',
       hoursValue: 'Ask our team',
       cta: 'Message on WhatsApp',
-      mapTitle: 'Map of Italy',
+      mapTitle: 'Map — Via Corso Gramsci 105A, 51100 Pistoia (PT), Italy',
       finalCtaTitle: 'Feeling hungry?',
       finalCtaBody: 'Choose from the menu and send your order to Menk’s.',
       finalCtaButton: 'Explore menu',
@@ -493,7 +493,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       footerOwnerLogin: 'Owner area',
       footerAdmin: 'Menu admin',
       footerNavAria: 'Footer links',
-      copyrightSuffix: 'Menk’s Burger. Information subject to confirmation by our team.',
+      copyrightSuffix:
+        'Menk’s Burger · MENK FOOD HOUSE DI · RegCode 02145240475 · IT.',
       footerClosing: 'Made for people who love good food, with no fuss.',
       developedByPrefix: 'Developed by',
     },
@@ -547,17 +548,17 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       tablePayTitle: 'Pay at the table (at the end of service)',
       tablePayBody:
         'Your order is saved to your table and our cashier. The table will only be released after final payment when closing the bill.',
-      pickupNotePrefix: 'Pickup in ',
-      pickupRegion: 'Italy',
-      pickupNoteSuffix: '. Confirm address and pickup time with our team on WhatsApp.',
+      pickupNotePrefix: 'Pickup at ',
+      pickupRegion: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italy',
+      pickupNoteSuffix: '. Confirm pickup time with our team on WhatsApp.',
       street: 'Street / Avenue *',
       number: 'Number *',
       neighborhood: 'Neighborhood / District *',
       complement: 'Apartment / reference',
       fullName: 'Full name *',
-      phone: 'WhatsApp with area code *',
-      phoneOptional: 'WhatsApp (optional at table)',
-      phonePlaceholder: '(71) 99999-9999',
+      phone: 'Phone / WhatsApp *',
+      phoneOptional: 'Phone / WhatsApp (optional at table)',
+      phonePlaceholder: '+39 351 000 0000',
       email: 'E-mail *',
       emailOptional: 'E-mail (optional at table)',
       notes: 'Order notes',
@@ -577,7 +578,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         `Table ${table} is currently occupied and will only be released after final payment when closing the bill.`,
       errTableName: 'Enter your name to identify the order at the table.',
       errContact:
-        'Check your full name, WhatsApp number (10 or 11 digits), and valid e-mail address.',
+        'Check your full name, valid phone/WhatsApp number, and valid e-mail address.',
       errAddress: 'For delivery, fill in street/avenue, number, and neighborhood.',
       errPix:
         'Check the PIX payment acknowledgment box to generate your order.',
@@ -626,7 +627,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       edit: 'Edit',
       deleteAria: (name) => `Delete ${name}`,
       editAria: (name) => `Edit ${name}`,
-      restoreButton: 'Restore starter catalog (9 items)',
+      restoreButton: 'Restore starter catalog (13 items)',
       errFileSize: 'Please choose an image up to 3 MB.',
       errNameRequired: 'Please enter the product name.',
       errInvalidPrice:
@@ -640,7 +641,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       deleteDesc: (name) =>
         `Are you sure you want to delete "${name}" from the menu? It will also be removed from the current order.`,
       restoreDesc:
-        'This will replace the current catalog with the 9 default Menk’s Burger items and clear the current cart.',
+        'This will replace the current catalog with the 13 default Menk’s Burger items and clear the current cart.',
       deleteConfirm: 'Delete product',
       restoreConfirm: 'Restore',
       cancel: 'Cancel',
@@ -707,7 +708,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     toasts: {
       addedToCart: (qty, name) => `${qty}× ${name} added to your order.`,
       removedProduct: (name) => `"${name}" removed from the menu.`,
-      restoredCatalog: 'Starter catalog restored (9 products).',
+      restoredCatalog: 'Starter catalog restored (13 products).',
     },
   },
 
@@ -728,7 +729,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       currencyLabel: 'Valuta',
     },
     hero: {
-      country: 'ITALIA',
+      country: 'PISTOIA · ITALIA',
       headlineLine1: 'Il gusto di strada.',
       headlineLine2Prefix: 'Il calore di ',
       headlineLine2Accent: 'casa.',
@@ -865,16 +866,16 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     location: {
       eyebrow: 'Dove trovarci',
       titleLine1: 'Ci troviamo',
-      titleLine2Prefix: 'in ',
-      titleLine2Accent: 'Italia.',
-      lede: 'Per indirizzo, orari di apertura e copertura consegne, scrivi al nostro team su WhatsApp.',
-      regionLabel: 'Zona',
-      regionValue: 'Italia',
-      whatsappLabel: 'WhatsApp',
+      titleLine2Prefix: 'a ',
+      titleLine2Accent: 'Pistoia.',
+      lede: 'Vieni a trovarci in Via Corso Gramsci 105A, 51100 Pistoia (PT), oppure scrivici su WhatsApp per orari e consegne.',
+      regionLabel: 'Indirizzo',
+      regionValue: 'Via Corso Gramsci 105A, 51100 Pistoia (PT), Italia',
+      whatsappLabel: 'Telefono / WhatsApp',
       hoursLabel: 'Orari',
       hoursValue: 'Chiedi al team',
       cta: 'Scrivici su WhatsApp',
-      mapTitle: 'Mappa dell’Italia',
+      mapTitle: 'Mappa — Via Corso Gramsci 105A, 51100 Pistoia (PT), Italia',
       finalCtaTitle: 'Ti è venuta fame?',
       finalCtaBody: 'Scegli dal menù e manda il tuo ordine a Menk’s.',
       finalCtaButton: 'Esplora il menù',
@@ -885,7 +886,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       footerOwnerLogin: 'Area titolare',
       footerAdmin: 'Gestione menù',
       footerNavAria: 'Link del piè di pagina',
-      copyrightSuffix: 'Menk’s Burger. Contenuti soggetti a conferma dal team.',
+      copyrightSuffix:
+        'Menk’s Burger · MENK FOOD HOUSE DI · RegCode 02145240475 · IT.',
       footerClosing: 'Fatto per chi ama mangiare bene, senza formalità.',
       developedByPrefix: 'Sviluppato da',
     },
@@ -939,17 +941,17 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       tablePayTitle: 'Pagamento al tavolo (a fine servizio)',
       tablePayBody:
         'L’ordine viene registrato sul tuo tavolo e in cassa. Il tavolo sarà liberato solo dopo il pagamento finale alla chiusura del conto.',
-      pickupNotePrefix: 'Ritiro in ',
-      pickupRegion: 'Italia',
-      pickupNoteSuffix: '. Conferma indirizzo e orario con il team su WhatsApp.',
+      pickupNotePrefix: 'Ritiro presso ',
+      pickupRegion: 'Via Corso Gramsci 105A, 51100 Pistoia (PT)',
+      pickupNoteSuffix: '. Conferma l’orario con il team su WhatsApp.',
       street: 'Via / Viale *',
       number: 'Civico *',
       neighborhood: 'Quartiere *',
       complement: 'Interno / riferimento',
       fullName: 'Nome completo *',
-      phone: 'WhatsApp con prefisso *',
-      phoneOptional: 'WhatsApp (opzionale al tavolo)',
-      phonePlaceholder: '(71) 99999-9999',
+      phone: 'Telefono / WhatsApp *',
+      phoneOptional: 'Telefono / WhatsApp (opzionale al tavolo)',
+      phonePlaceholder: '+39 351 000 0000',
       email: 'E-mail *',
       emailOptional: 'E-mail (opzionale al tavolo)',
       notes: 'Note dell’ordine',
@@ -970,7 +972,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         `Il Tavolo ${table} è occupato e sarà liberato solo dopo il pagamento finale alla chiusura del conto.`,
       errTableName: 'Inserisci il tuo nome per identificare l’ordine al tavolo.',
       errContact:
-        'Controlla nome completo, WhatsApp con prefisso (10 o 11 cifre) ed e-mail valida.',
+        'Controlla nome completo, numero di telefono/WhatsApp valido ed e-mail valida.',
       errAddress: 'Per la consegna, compila via/viale, civico e quartiere.',
       errPix:
         'Seleziona la conferma sul pagamento via PIX per generare l’ordine.',
@@ -1020,7 +1022,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       edit: 'Modifica',
       deleteAria: (name) => `Elimina ${name}`,
       editAria: (name) => `Modifica ${name}`,
-      restoreButton: 'Ripristina catalogo iniziale (9 prodotti)',
+      restoreButton: 'Ripristina catalogo iniziale (13 prodotti)',
       errFileSize: 'Scegli un’immagine fino a 3 MB.',
       errNameRequired: 'Inserisci il nome del prodotto.',
       errInvalidPrice:
@@ -1034,7 +1036,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       deleteDesc: (name) =>
         `Vuoi davvero eliminare "${name}" dal menù? Verrà rimosso anche dall’ordine attuale.`,
       restoreDesc:
-        'Questa azione sostituirà il catalogo attuale con i 9 prodotti iniziali di Menk’s Burger e svuoterà l’ordine in corso.',
+        'Questa azione sostituirà il catalogo attuale con i 13 prodotti iniziali di Menk’s Burger e svuoterà l’ordine in corso.',
       deleteConfirm: 'Elimina prodotto',
       restoreConfirm: 'Ripristina',
       cancel: 'Annulla',
@@ -1102,7 +1104,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       addedToCart: (qty, name) =>
         `${qty}× ${name} aggiunt${qty > 1 ? 'i' : 'o'} all’ordine.`,
       removedProduct: (name) => `"${name}" rimosso dal menù.`,
-      restoredCatalog: 'Catalogo iniziale ripristinato (9 prodotti).',
+      restoredCatalog: 'Catalogo iniziale ripristinato (13 prodotti).',
     },
   },
 };
@@ -1115,115 +1117,163 @@ interface SeedTranslation {
 
 const SEED_IT_TRANSLATIONS: Record<string, SeedTranslation> = {
   'mb-1': {
-    name: 'Menk’s Classic',
-    badge: 'Burger',
-    description:
-      'Pane morbido al sesamo, burger artigianale succoso, formaggio fuso e verdure fresche della casa.',
-  },
-  'mb-2': {
-    name: 'Double Trouble',
-    badge: 'Doppio',
-    description:
-      'Doppio burger scottato alla piastra, doppio formaggio filante e salsa speciale Menk’s.',
-  },
-  'mb-3': {
-    name: 'Cheese Burger',
+    name: 'Menk’s Classico',
     badge: 'Classico',
     description:
-      'La ricetta essenziale: carne alla griglia, formaggio generoso e pane tostato al burro.',
+      'Pane morbido al sesamo, burger artigianale succoso, crema di formaggio fuso, lattuga croccante, pomodoro e cetriolini.',
+  },
+  'mb-2': {
+    name: 'Bacon Classic & Fries',
+    badge: 'Con patatine',
+    description:
+      'Pane al sesamo, burger alla griglia, bacon croccante, salsa bianca cremosa, pomodoro, lattuga e bicchiere di patatine Menk’s.',
+  },
+  'mb-3': {
+    name: 'Crispy Chicken BBQ',
+    badge: 'Chicken',
+    description:
+      'Filetto di pollo croccante panato, salsa BBQ affumicata, lattuga fresca, pomodoro e cetriolini su pane al sesamo.',
   },
   'mb-4': {
-    name: 'Pinsa della Casa',
-    badge: 'Pinsa',
+    name: 'Toscano ai Cereali & Patate',
+    badge: 'Toscano',
     description:
-      'Impasto leggero e croccante in stile romano con farcitura artigianale della casa. Chiedi i gusti del giorno.',
+      'Pane rustico ai cereali e semi, burger alla griglia, formaggio fuso, salsa cremosa della casa e patate rustiche.',
   },
   'mb-5': {
-    name: 'Pinsa Speciale',
-    badge: 'Speciale',
+    name: 'Toscano Rustico',
+    badge: 'Ai cereali',
     description:
-      'La nostra pinsa a lunga lievitazione con selezione speciale di ingredienti freschi e tocco italiano.',
+      'Pane ai semi croccante fuori e soffice dentro, carne selezionata, cheddar fuso, pomodoro fresco, lattuga e maionese.',
   },
   'mb-6': {
-    name: 'Patatine Croccanti',
-    badge: 'Contorno',
+    name: 'Double Bacon Cheddar',
+    badge: 'Doppio',
     description:
-      'Porzione dorata e asciutta, condita al momento per condividere a tavola.',
+      'Doppio burger succoso, cheddar filante, fette di bacon croccante, cetriolini, pomodoro, lattuga e salsa speciale Menk’s.',
   },
   'mb-7': {
-    name: 'Street Dog',
-    badge: 'Street food',
+    name: 'Smoky BBQ Crispy Onion',
+    badge: 'BBQ',
     description:
-      'Hot dog artigianale dal gusto di strada, pane soffice e salsa della casa.',
+      'Burger alla piastra con salsa BBQ intensa, cipolla croccante dorata, cetriolini, pomodoro fresco e lattuga su pane al sesamo.',
   },
   'mb-8': {
-    name: 'Bibita',
-    badge: 'Fresca',
+    name: 'Box Chicken Tenders & Fries',
+    badge: 'Tenders',
     description:
-      'Lattina ghiacciata. Chiedi i gusti disponibili al nostro team su WhatsApp.',
+      'Filetti di pollo dorati e croccanti serviti con bicchiere di patatine fritte e tris di salse Menk’s.',
   },
   'mb-9': {
+    name: 'Mix Crispy Box',
+    badge: 'Da condividere',
+    description:
+      'Selezione di sfizi fritti croccanti — bocconcini di pollo, bastoncini filanti e crocchette — accompagnati da tre salse.',
+  },
+  'mb-10': {
+    name: 'Patatine Cheddar & Bacon',
+    badge: 'Sfizio',
+    description:
+      'Patatine dorate e croccanti ricoperte di calda crema al cheddar e cubetti di bacon croccante.',
+  },
+  'mb-11': {
+    name: 'Menù Studenti Combo',
+    badge: 'Combo',
+    description:
+      'Doppio burger a tre piani con cheddar, bacon e salsa BBQ, accompagnato da patatine Menk’s e bibita in lattina.',
+  },
+  'mb-12': {
+    name: 'Bibita in Lattina',
+    badge: 'Fresca',
+    description:
+      'Lattina ghiacciata (Coca-Cola, Coca-Cola Zero, Fanta, Sprite). Chiedi i gusti disponibili al team.',
+  },
+  'mb-13': {
     name: 'Birra',
     badge: 'Bevande',
     description:
-      'Birra fresca per accompagnare il burger o la pinsa. Chiedi le etichette disponibili.',
+      'Birra fresca per accompagnare il tuo burger o i tenders. Chiedi le etichette disponibili al team.',
   },
 };
 
 const SEED_EN_TRANSLATIONS: Record<string, SeedTranslation> = {
   'mb-1': {
     name: 'Menk’s Classic',
-    badge: 'Burger',
-    description:
-      'Soft sesame bun, juicy artisanal beef patty, melted cheese, and fresh house vegetables.',
-  },
-  'mb-2': {
-    name: 'Double Trouble',
-    badge: 'Double',
-    description:
-      'Two seared beef patties, double melted cheese, and our signature Menk’s special sauce.',
-  },
-  'mb-3': {
-    name: 'Cheese Burger',
     badge: 'Classic',
     description:
-      'The essential recipe: grilled beef patty, generous melted cheese, and a butter-toasted bun.',
+      'Soft sesame bun, juicy artisanal beef patty, melted cheese sauce, crisp lettuce, fresh tomato, and pickles.',
+  },
+  'mb-2': {
+    name: 'Bacon Classic & Fries',
+    badge: 'With fries',
+    description:
+      'Sesame bun, grilled beef patty, crispy bacon, creamy white sauce, tomato, lettuce, and a Menk’s cup of fries.',
+  },
+  'mb-3': {
+    name: 'Crispy Chicken BBQ',
+    badge: 'Chicken',
+    description:
+      'Crispy breaded chicken fillet, smoky BBQ sauce, fresh lettuce, tomato, and pickles on a sesame bun.',
   },
   'mb-4': {
-    name: 'House Pinsa',
-    badge: 'Pinsa',
+    name: 'Toscano Multigrain & Wedges',
+    badge: 'Toscano',
     description:
-      'Light and crispy Roman-style dough with artisanal house toppings. Ask about today’s flavors.',
+      'Rustic multigrain seeded bun, grilled patty, melted cheese, creamy house sauce, and seasoned potato wedges.',
   },
   'mb-5': {
-    name: 'Special Pinsa',
-    badge: 'Special',
+    name: 'Rustic Toscano',
+    badge: 'Multigrain',
     description:
-      'Our slow-fermented pinsa with a special selection of fresh ingredients and an Italian touch.',
+      'Seeded multigrain bun, seared beef patty, melted cheddar, fresh tomato, crisp lettuce, and creamy mayo.',
   },
   'mb-6': {
-    name: 'Crispy Fries',
-    badge: 'Side',
+    name: 'Double Bacon Cheddar',
+    badge: 'Double',
     description:
-      'Golden, crisp portion seasoned to order and made for sharing at the table.',
+      'Double beef patties, melted cheddar, crispy bacon strips, pickles, tomato, lettuce, and signature Menk’s burger sauce.',
   },
   'mb-7': {
-    name: 'Street Dog',
-    badge: 'Street food',
+    name: 'Smoky BBQ Crispy Onion',
+    badge: 'BBQ',
     description:
-      'Artisanal street-style hot dog on a soft bun topped with our house sauce.',
+      'Grilled burger glazed with rich BBQ sauce, golden crispy onions, thick pickles, tomato, and fresh lettuce on a sesame bun.',
   },
   'mb-8': {
-    name: 'Soft Drink',
-    badge: 'Chilled',
+    name: 'Chicken Tenders Box & Fries',
+    badge: 'Tenders',
     description:
-      'Ice-cold can. Ask our team on WhatsApp about available flavors.',
+      'Golden crispy breaded chicken tenders served with a cup of French fries and three Menk’s dipping sauces.',
   },
   'mb-9': {
+    name: 'Mix Crispy Box',
+    badge: 'Shareable',
+    description:
+      'Assorted crispy fried favorites — chicken bites, mozzarella sticks, and breaded croquettes — served with three dipping sauces.',
+  },
+  'mb-10': {
+    name: 'Cheddar & Bacon Fries',
+    badge: 'Loaded',
+    description:
+      'Golden French fries topped with warm melted cheddar cheese sauce and crispy bacon bits.',
+  },
+  'mb-11': {
+    name: 'Student Combo Menu',
+    badge: 'Combo',
+    description:
+      'Double-decker burger with cheddar, crispy bacon, and BBQ sauce, paired with Menk’s fries and a canned soft drink.',
+  },
+  'mb-12': {
+    name: 'Canned Soft Drink',
+    badge: 'Chilled',
+    description:
+      'Ice-cold can (Coca-Cola, Coca-Cola Zero, Fanta, Sprite). Ask our team about available flavors.',
+  },
+  'mb-13': {
     name: 'Beer',
     badge: 'Drinks',
     description:
-      'Cold beer to pair with your burger or pinsa. Ask our team about available labels.',
+      'Cold beer to pair with your burger or tenders. Ask our team about available labels.',
   },
 };
 
