@@ -7,7 +7,9 @@ interface OwnerLoginModalProps {
   t: Translations['ownerAuth'];
   signedInEmail: string | null;
   onClose: () => void;
-  onGoogleSignIn: () => Promise<'ok' | 'unauthorized' | 'cancelled' | 'error'>;
+  onGoogleSignIn: () => Promise<
+    'ok' | 'unauthorized' | 'unauthorized-domain' | 'cancelled' | 'error'
+  >;
   onSignOut: () => Promise<void>;
 }
 
@@ -43,6 +45,8 @@ export function OwnerLoginModal({
       const result = await onGoogleSignIn();
       if (result === 'unauthorized') {
         setError(t.invalidCredentials);
+      } else if (result === 'unauthorized-domain') {
+        setError(t.unauthorizedDomainError(window.location.hostname));
       } else if (result === 'error') {
         setError(t.googleSignInError);
       }

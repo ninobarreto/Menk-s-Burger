@@ -1,5 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
-import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  getRedirectResult,
+  onAuthStateChanged,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  type User,
+} from 'firebase/auth';
 import { AdminModal } from './components/AdminModal';
 import { CartDrawer } from './components/CartDrawer';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -48,12 +55,35 @@ export default function App() {
   const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const pendingSyncAfterLoginRef = useRef(false);
+
+  const t = TRANSLATIONS[locale];
+
+  const notify = useCallback(
+    (text: string, tone: ToastMessage['tone'] = 'info') => {
+      const id = Date.now() + Math.floor(Math.random() * 1000);
+      setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((item) => item.id !== id));
+      }, 3500);
+    },
+    []
+  );
+
+  const handleAutoSynced = useCallback(
+    (count: number) => {
+      notify(t.admin.toastLocalSynced(count), 'success');
+    },
+    [notify, t.admin]
+  );
 
   const {
     catalog,
+    cloudLoaded,
     cloudProductCount,
     localUnsyncedCount,
     syncingCloud,
+    syncProgress,
     currency,
     cart,
     customer,
@@ -77,13 +107,14 @@ export default function App() {
     deleteOrder,
     updatePayPalConfig,
     updateStoreCurrency,
-  } = useMenksStore({ authReady, isOwner });
+  } = useMenksStore({ authReady, isOwner, onAutoSynced: handleAutoSynced });
 
-  const t = TRANSLATIONS[locale];
-
-  // Subscribe to Firebase Auth state and verify admin permissions
+  // Subscribe to Firebase Auth state (including redirect sign-in result) and verify admin permissions
   useEffect(() => {
     let active = true;
+    void getRedirectResult(auth).catch(() => {
+      // Ignore redirect errors if not coming from a redirect flow
+    });
     const unsubscribe = onAuthStateChanged(auth, (user) => {
       setAuthUser(user);
       if (!user) {
@@ -121,17 +152,6 @@ export default function App() {
       void updateStoreCurrency(next, persistToCloud);
     },
     [updateStoreCurrency]
-  );
-
-  const notify = useCallback(
-    (text: string, tone: ToastMessage['tone'] = 'info') => {
-      const id = Date.now() + Math.floor(Math.random() * 1000);
-      setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
-      window.setTimeout(() => {
-        setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 3000);
-    },
-    []
   );
 
   // Lock body scroll when any overlay is active
@@ -200,8 +220,17 @@ export default function App() {
     };
   }, [handleOpenOwnerArea]);
 
+  const handleSyncLocalToCloud = useCallback(async () => {
+    try {
+      const count = await syncLocalCatalogToCloud();
+      notify(t.admin.toastLocalSynced(count), 'success');
+    } catch {
+      notify(t.admin.toastSaveError, 'error');
+    }
+  }, [notify, syncLocalCatalogToCloud, t.admin]);
+
   const handleGoogleSignIn = useCallback(async (): Promise<
-    'ok' | 'unauthorized' | 'cancelled' | 'error'
+    'ok' | 'unauthorized' | 'unauthorized-domain' | 'cancelled' | 'error'
   > => {
     try {
       const cred = await signInWithPopup(auth, googleProvider);
@@ -213,7 +242,12 @@ export default function App() {
       setIsOwner(true);
       setLoginOpen(false);
       setEditingProductId(null);
-      setAdminOpen(true);
+      if (pendingSyncAfterLoginRef.current) {
+        pendingSyncAfterLoginRef.current = false;
+        void handleSyncLocalToCloud();
+      } else {
+        setAdminOpen(true);
+      }
       notify(t.ownerAuth.toastLoggedIn, 'success');
       return 'ok';
     } catch (error) {
@@ -227,9 +261,30 @@ export default function App() {
       ) {
         return 'cancelled';
       }
+      if (code === 'auth/unauthorized-domain') {
+        return 'unauthorized-domain';
+      }
+      if (code === 'auth/popup-blocked') {
+        try {
+          await signInWithRedirect(auth, googleProvider);
+          return 'ok';
+        } catch {
+          return 'error';
+        }
+      }
       return 'error';
     }
-  }, [notify, t.ownerAuth.toastLoggedIn]);
+  }, [handleSyncLocalToCloud, notify, t.ownerAuth.toastLoggedIn]);
+
+  const handleQuickSyncLocalToCloud = useCallback(() => {
+    if (isOwner) {
+      void handleSyncLocalToCloud();
+      return;
+    }
+    pendingSyncAfterLoginRef.current = true;
+    setCartOpen(false);
+    setLoginOpen(true);
+  }, [handleSyncLocalToCloud, isOwner]);
 
   const handleOwnerLogout = useCallback(async () => {
     try {
@@ -243,15 +298,6 @@ export default function App() {
     clearAdminHash();
     notify(t.ownerAuth.toastLoggedOut, 'info');
   }, [clearAdminHash, notify, t.ownerAuth.toastLoggedOut]);
-
-  const handleSyncLocalToCloud = useCallback(async () => {
-    try {
-      const count = await syncLocalCatalogToCloud();
-      notify(t.admin.toastLocalSynced(count), 'success');
-    } catch {
-      notify(t.admin.toastSaveError, 'error');
-    }
-  }, [notify, syncLocalCatalogToCloud, t.admin]);
 
   const handleToggleOrderPaid = useCallback(
     (order: OrderRecord) => {
@@ -339,10 +385,16 @@ export default function App() {
           locale={locale}
           currency={currency}
           isOwner={isOwner}
+          cloudLoaded={cloudLoaded}
+          cloudProductCount={cloudProductCount}
+          localUnsyncedCount={localUnsyncedCount}
+          syncingCloud={syncingCloud}
+          syncProgress={syncProgress}
           t={t.menu}
           onAddToCart={handleAddToCart}
           onOpenAdmin={handleOpenAdmin}
           onOwnerLogout={() => void handleOwnerLogout()}
+          onQuickSyncLocalToCloud={handleQuickSyncLocalToCloud}
         />
         <HowToOrderSection t={t.steps} />
         <StoryAndReviewsSection story={t.story} reviews={t.reviews} />
@@ -413,6 +465,7 @@ export default function App() {
         cloudProductCount={cloudProductCount}
         localUnsyncedCount={localUnsyncedCount}
         syncingCloud={syncingCloud}
+        syncProgress={syncProgress}
         orders={orders}
         paypalConfig={paypalConfig}
         occupiedTables={occupiedTables}

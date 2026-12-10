@@ -1,5 +1,14 @@
 import { useMemo, useState } from 'react';
-import { ArrowUpRight, Check, LogOut, Minus, Pencil, Plus, UtensilsCrossed } from 'lucide-react';
+import {
+  ArrowUpRight,
+  Check,
+  CloudUpload,
+  LogOut,
+  Minus,
+  Pencil,
+  Plus,
+  UtensilsCrossed,
+} from 'lucide-react';
 import {
   BRAND_IMAGES,
   formatMoney,
@@ -17,10 +26,16 @@ interface MenuSectionProps {
   locale: Locale;
   currency: Currency;
   isOwner: boolean;
+  cloudLoaded: boolean;
+  cloudProductCount: number;
+  localUnsyncedCount: number;
+  syncingCloud: boolean;
+  syncProgress: { done: number; total: number } | null;
   t: Translations['menu'];
   onAddToCart: (productId: string, qty: number) => void;
   onOpenAdmin: (productId?: string) => void;
   onOwnerLogout: () => void;
+  onQuickSyncLocalToCloud: () => void;
 }
 
 type CategoryFilter = 'Todos' | ProductCategory;
@@ -197,12 +212,20 @@ export function MenuSection({
   locale,
   currency,
   isOwner,
+  cloudLoaded,
+  cloudProductCount,
+  localUnsyncedCount,
+  syncingCloud,
+  syncProgress,
   t,
   onAddToCart,
   onOpenAdmin,
   onOwnerLogout,
+  onQuickSyncLocalToCloud,
 }: MenuSectionProps) {
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('Todos');
+  const showLocalSyncNotice =
+    cloudLoaded && localUnsyncedCount > 0 && cloudProductCount < localUnsyncedCount;
 
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { Todos: catalog.length };
@@ -246,6 +269,28 @@ export function MenuSection({
             {t.subtitle}
           </p>
         </div>
+
+        {/* Unsynced local menu banner — visible ONLY in a browser holding unsynced local edits */}
+        {showLocalSyncNotice && (
+          <div className="mt-7 flex flex-col items-stretch justify-between gap-3 rounded-[3px] border border-[#f5a623] bg-[#2c2214] p-4 sm:flex-row sm:items-center sm:px-5">
+            <p className="min-w-0 text-xs leading-relaxed text-[#f7e7c9]">
+              {t.localSyncNotice(localUnsyncedCount, cloudProductCount)}
+            </p>
+            <button
+              type="button"
+              disabled={syncingCloud}
+              onClick={onQuickSyncLocalToCloud}
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[3px] bg-[#638b25] px-4 text-[11px] font-extrabold uppercase tracking-[0.07em] text-white transition-colors duration-150 hover:bg-[#6f9c2a] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <CloudUpload className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>
+                {syncingCloud && syncProgress
+                  ? t.localSyncing(syncProgress.done, syncProgress.total)
+                  : t.localSyncButton(localUnsyncedCount)}
+              </span>
+            </button>
+          </div>
+        )}
 
         {/* Owner Management Bar — visible only when authenticated as owner */}
         {isOwner && (

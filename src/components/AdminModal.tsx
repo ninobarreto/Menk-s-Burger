@@ -44,6 +44,7 @@ interface AdminModalProps {
   cloudProductCount: number;
   localUnsyncedCount: number;
   syncingCloud: boolean;
+  syncProgress: { done: number; total: number } | null;
   orders: OrderRecord[];
   paypalConfig: PayPalConfig;
   occupiedTables: Record<string, OccupiedTableInfo>;
@@ -74,6 +75,7 @@ export function AdminModal({
   cloudProductCount,
   localUnsyncedCount,
   syncingCloud,
+  syncProgress,
   orders,
   paypalConfig,
   occupiedTables,
@@ -363,7 +365,9 @@ export function AdminModal({
                 <CloudUpload className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>
                   {syncingCloud
-                    ? t.syncingLocalButton
+                    ? syncProgress
+                      ? menuT.localSyncing(syncProgress.done, syncProgress.total)
+                      : t.syncingLocalButton
                     : t.syncLocalButton(
                         localUnsyncedCount > 0 ? localUnsyncedCount : catalog.length
                       )}

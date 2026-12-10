@@ -107,7 +107,7 @@ export function sanitizeFirestoreId(raw: string, fallbackPrefix = 'item'): strin
 
 export async function compressImageForFirestore(
   image: string,
-  maxChars = 340000
+  maxChars = 160000
 ): Promise<string> {
   const trimmed = image.trim();
   if (!trimmed.startsWith('data:image/') || trimmed.length <= maxChars) {
@@ -119,24 +119,27 @@ export async function compressImageForFirestore(
     img.onload = () => {
       try {
         const canvas = document.createElement('canvas');
-        const maxDim = 840;
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
         const ctx = canvas.getContext('2d');
         if (!ctx) {
           resolve('/assets/menks/logo.jpg');
           return;
         }
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        const attempts: Array<[string, number]> = [
-          ['image/webp', 0.78],
-          ['image/jpeg', 0.75],
-          ['image/jpeg', 0.55],
+        const passes: Array<{ maxDim: number; mime: string; quality: number }> = [
+          { maxDim: 640, mime: 'image/webp', quality: 0.78 },
+          { maxDim: 640, mime: 'image/jpeg', quality: 0.72 },
+          { maxDim: 480, mime: 'image/jpeg', quality: 0.65 },
+          { maxDim: 360, mime: 'image/jpeg', quality: 0.55 },
         ];
-        for (const [mime, quality] of attempts) {
-          const out = canvas.toDataURL(mime, quality);
+
+        for (const pass of passes) {
+          const scale = Math.min(1, pass.maxDim / Math.max(img.width, img.height));
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+          const out = canvas.toDataURL(pass.mime, pass.quality);
           if (out.length <= maxChars) {
             resolve(out);
             return;

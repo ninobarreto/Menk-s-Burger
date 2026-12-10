@@ -111,16 +111,27 @@ function toSafeTableNumber(raw: string): string {
 interface UseMenksStoreOptions {
   authReady: boolean;
   isOwner: boolean;
+  onAutoSynced?: (count: number) => void;
 }
 
-export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
+export function useMenksStore({
+  authReady,
+  isOwner,
+  onAutoSynced,
+}: UseMenksStoreOptions) {
   // Capture pre-existing local catalog snapshot (e.g., items edited in this browser before Firestore was connected)
   const initialLocalSnapshotRef = useRef<Product[] | null>(readLocalCatalogRaw());
+  const autoSyncedRef = useRef(false);
+  const syncingRef = useRef(false);
 
   const [cloudProducts, setCloudProducts] = useState<Product[] | null>(null);
   const [cloudLoaded, setCloudLoaded] = useState(false);
   const [catalogInitialized, setCatalogInitialized] = useState(false);
   const [syncingCloud, setSyncingCloud] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<{
+    done: number;
+    total: number;
+  } | null>(null);
 
   const [localFallbackCatalog, setLocalFallbackCatalog] = useState<Product[]>(() => {
     const local = initialLocalSnapshotRef.current;
@@ -334,7 +345,9 @@ export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
       return localSnapshot;
     }
     const cloudIds = new Set(cloudProducts.map((p) => p.id));
-    const hasMissingLocal = localSnapshot.some((p) => !cloudIds.has(p.id));
+    const hasMissingLocal =
+      localSnapshot.length > cloudProducts.length ||
+      localSnapshot.some((p) => !cloudIds.has(p.id));
     return hasMissingLocal ? localSnapshot : [];
   }, [cloudProducts]);
 
@@ -451,61 +464,87 @@ export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
 
   const batchUploadProducts = useCallback(
     async (items: Product[], replaceExisting: boolean) => {
+      if (syncingRef.current) return items.length;
+      syncingRef.current = true;
       setSyncingCloud(true);
+      setSyncProgress({ done: 0, total: items.length });
       try {
+        const usedIds = new Set<string>();
+        const prepared: Array<{
+          safeId: string;
+          payload: {
+            id: string;
+            name: string;
+            category: Product['category'];
+            badge: string;
+            description: string;
+            image: string;
+            price: number | null;
+            sortOrder: number;
+            updatedAt: ReturnType<typeof serverTimestamp>;
+          };
+        }> = [];
+
+        for (let index = 0; index < items.length; index++) {
+          const prod = items[index];
+          let safeId = sanitizeFirestoreId(prod.id, `prod-${index + 1}`);
+          if (usedIds.has(safeId)) {
+            safeId = sanitizeFirestoreId(`${safeId}-${index + 1}`, `prod-${index + 1}`);
+          }
+          usedIds.add(safeId);
+
+          const safeImage = await compressImageForFirestore(
+            normalizeProductImage(prod.image || '/assets/menks/logo.jpg')
+          );
+          const safePrice =
+            typeof prod.price === 'number' &&
+            Number.isFinite(prod.price) &&
+            prod.price > 0
+              ? Math.min(10000, Math.round(prod.price * 100) / 100)
+              : null;
+
+          prepared.push({
+            safeId,
+            payload: {
+              id: safeId,
+              name: (prod.name || '').trim().slice(0, 100) || 'Item',
+              category: normalizeProductCategory(String(prod.category)),
+              badge: (prod.badge || '').trim().slice(0, 40),
+              description: (prod.description || '').trim().slice(0, 300),
+              image: safeImage,
+              price: safePrice,
+              sortOrder: index,
+              updatedAt: serverTimestamp(),
+            },
+          });
+        }
+
         if (replaceExisting) {
           const existingSnap = await getDocs(
             query(collection(db, 'products'), limit(200))
           );
-          const keepIds = new Set(items.map((p) => sanitizeFirestoreId(p.id, 'prod')));
+          const keepIds = new Set(prepared.map((p) => p.safeId));
           const toDelete = existingSnap.docs.filter((d) => !keepIds.has(d.id));
-          if (toDelete.length > 0) {
+          for (let i = 0; i < toDelete.length; i += 25) {
             const deleteBatch = writeBatch(db);
-            for (const d of toDelete) {
+            for (const d of toDelete.slice(i, i + 25)) {
               deleteBatch.delete(d.ref);
             }
             await deleteBatch.commit();
           }
         }
 
-        const prepared = await Promise.all(
-          items.map(async (prod, index) => {
-            const safeId = sanitizeFirestoreId(prod.id, `prod-${index + 1}`);
-            const safeImage = await compressImageForFirestore(
-              normalizeProductImage(prod.image || '/assets/menks/logo.jpg')
-            );
-            const safePrice =
-              typeof prod.price === 'number' &&
-              Number.isFinite(prod.price) &&
-              prod.price > 0
-                ? Math.min(10000, Math.round(prod.price * 100) / 100)
-                : null;
-
-            return {
-              safeId,
-              payload: {
-                id: safeId,
-                name: prod.name.trim().slice(0, 100) || 'Item',
-                category: normalizeProductCategory(String(prod.category)),
-                badge: (prod.badge || '').trim().slice(0, 40),
-                description: (prod.description || '').trim().slice(0, 300),
-                image: safeImage,
-                price: safePrice,
-                sortOrder: index,
-                updatedAt: serverTimestamp(),
-              },
-            };
-          })
-        );
-
-        // Firestore writeBatch limit is 500 ops; chunk safely at 200
-        for (let i = 0; i < prepared.length; i += 200) {
-          const chunk = prepared.slice(i, i + 200);
+        // Upload in small 4-doc batches so multiple base64 photos never exceed Firestore's 10 MiB request cap
+        let uploadedCount = 0;
+        for (let i = 0; i < prepared.length; i += 4) {
+          const chunk = prepared.slice(i, i + 4);
           const batch = writeBatch(db);
           for (const entry of chunk) {
             batch.set(doc(db, 'products', entry.safeId), entry.payload);
           }
           await batch.commit();
+          uploadedCount += chunk.length;
+          setSyncProgress({ done: uploadedCount, total: prepared.length });
         }
 
         await writeStoreSettings({ catalogInitialized: true });
@@ -514,7 +553,9 @@ export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
       } catch (error) {
         handleFirestoreError(error, OperationType.WRITE, 'products');
       } finally {
+        syncingRef.current = false;
         setSyncingCloud(false);
+        setSyncProgress(null);
       }
     },
     [writeStoreSettings]
@@ -525,6 +566,39 @@ export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
       localUnsyncedProducts.length > 0 ? localUnsyncedProducts : catalog;
     return batchUploadProducts(source, false);
   }, [batchUploadProducts, catalog, localUnsyncedProducts]);
+
+  // Automatically publish unsynced local catalog to Firestore as soon as the owner signs in
+  useEffect(() => {
+    if (
+      !authReady ||
+      !isOwner ||
+      !cloudLoaded ||
+      syncingCloud ||
+      autoSyncedRef.current
+    ) {
+      return;
+    }
+    const cloudCount = cloudProducts?.length ?? 0;
+    if (cloudCount === 0 && localUnsyncedProducts.length > 0) {
+      autoSyncedRef.current = true;
+      void batchUploadProducts(localUnsyncedProducts, false)
+        .then((count) => {
+          onAutoSynced?.(count);
+        })
+        .catch(() => {
+          autoSyncedRef.current = false;
+        });
+    }
+  }, [
+    authReady,
+    batchUploadProducts,
+    cloudLoaded,
+    cloudProducts,
+    isOwner,
+    localUnsyncedProducts,
+    onAutoSynced,
+    syncingCloud,
+  ]);
 
   const saveProduct = useCallback(
     async (product: Product) => {
@@ -860,6 +934,7 @@ export function useMenksStore({ authReady, isOwner }: UseMenksStoreOptions) {
     cloudProductCount: cloudProducts?.length ?? 0,
     localUnsyncedCount: localUnsyncedProducts.length,
     syncingCloud,
+    syncProgress,
     currency,
     cart: normalizedCart,
     customer,

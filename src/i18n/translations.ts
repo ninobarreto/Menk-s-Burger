@@ -45,6 +45,9 @@ export interface Translations {
     ownerPrompt: string;
     ownerButton: string;
     ownerLogout: string;
+    localSyncNotice: (localCount: number, cloudCount: number) => string;
+    localSyncButton: (count: number) => string;
+    localSyncing: (done: number, total: number) => string;
     filterAria: string;
     allCategory: string;
     categories: Record<ProductCategory, string>;
@@ -127,6 +130,7 @@ export interface Translations {
     googleSignInButton: string;
     signingIn: string;
     googleSignInError: string;
+    unauthorizedDomainError: (host: string) => string;
     switchAccount: string;
     cancel: string;
     closeAria: string;
@@ -400,6 +404,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         'Owner mode active: menu items, prices, and photos sync automatically across all devices.',
       ownerButton: 'Edit menu',
       ownerLogout: 'Log out',
+      localSyncNotice: (localCount, cloudCount) =>
+        `This browser has ${localCount} menu items saved locally (${cloudCount} in the cloud). Sync them so Vercel and all customer phones show all ${localCount} items.`,
+      localSyncButton: (count) => `Sync ${count} items to cloud`,
+      localSyncing: (done, total) => `Syncing ${done}/${total}...`,
       filterAria: 'Filter menu by category',
       allCategory: 'All',
       categories: {
@@ -522,6 +530,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       signingIn: 'Signing in...',
       googleSignInError:
         'Could not complete Google sign-in. Allow popups for this site and try again.',
+      unauthorizedDomainError: (host) =>
+        `Domain "${host}" is not authorized yet in Firebase Auth. Add it in Firebase Console → Authentication → Settings → Authorized domains.`,
       switchAccount: 'Sign out & switch Google account',
       cancel: 'Cancel',
       closeAria: 'Close owner access',
@@ -820,6 +830,10 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
         'Modalità titolare attiva: piatti, prezzi e foto si sincronizzano automaticamente nel cloud su tutti i dispositivi.',
       ownerButton: 'Modifica menù',
       ownerLogout: 'Esci',
+      localSyncNotice: (localCount, cloudCount) =>
+        `Questo browser ha ${localCount} prodotti salvati in locale (${cloudCount} nel cloud). Sincronizzali ora così Vercel e tutti i dispositivi mostrano tutti i ${localCount} prodotti.`,
+      localSyncButton: (count) => `Sincronizza ${count} prodotti nel cloud`,
+      localSyncing: (done, total) => `Sincronizzazione ${done}/${total}...`,
       filterAria: 'Filtra il menù per categoria',
       allCategory: 'Tutti',
       categories: {
@@ -942,6 +956,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       signingIn: 'Accesso in corso...',
       googleSignInError:
         'Impossibile completare l’accesso con Google. Consenti i popup e riprova.',
+      unauthorizedDomainError: (host) =>
+        `Il dominio "${host}" non è ancora autorizzato su Firebase Auth. Aggiungilo in Firebase Console → Authentication → Settings → Authorized domains.`,
       switchAccount: 'Esci e cambia account Google',
       cancel: 'Annulla',
       closeAria: 'Chiudi accesso titolare',
