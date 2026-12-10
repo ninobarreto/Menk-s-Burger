@@ -217,6 +217,13 @@ export function MenuSection({
     return catalog.filter((item) => item.category === activeCategory);
   }, [catalog, activeCategory]);
 
+  const groupedCatalog = useMemo(() => {
+    return PRODUCT_CATEGORIES.map((category) => ({
+      category,
+      items: catalog.filter((item) => item.category === category),
+    })).filter((group) => group.items.length > 0);
+  }, [catalog]);
+
   const filterOptions: CategoryFilter[] = ['Todos', ...PRODUCT_CATEGORIES];
 
   return (
@@ -306,23 +313,59 @@ export function MenuSection({
 
         {/* Product Grid */}
         {filteredCatalog.length > 0 ? (
-          <div
-            aria-live="polite"
-            className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
-          >
-            {filteredCatalog.map((item) => (
-              <ProductCard
-                key={item.id}
-                product={item}
-                locale={locale}
-                currency={currency}
-                isOwner={isOwner}
-                t={t}
-                onAddToCart={onAddToCart}
-                onEdit={(id) => onOpenAdmin(id)}
-              />
-            ))}
-          </div>
+          activeCategory === 'Todos' ? (
+            <div aria-live="polite" className="mt-9 space-y-12">
+              {groupedCatalog.map(({ category, items }) => (
+                <div key={category} className="space-y-5">
+                  <div className="flex items-center gap-3 border-b border-white/12 pb-3">
+                    <span
+                      className="h-5 w-1 shrink-0 rounded-[1px] bg-[#f5a623]"
+                      aria-hidden="true"
+                    />
+                    <h3 className="font-display text-2xl uppercase leading-none tracking-wide text-[#f8f4ec] sm:text-[1.9rem]">
+                      {t.categories[category]}
+                    </h3>
+                    <span className="tabular-nums rounded-[2px] border border-white/12 bg-[#171514] px-2 py-0.5 text-[11px] font-bold text-[#f5a623]">
+                      {items.length}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+                    {items.map((item) => (
+                      <ProductCard
+                        key={item.id}
+                        product={item}
+                        locale={locale}
+                        currency={currency}
+                        isOwner={isOwner}
+                        t={t}
+                        onAddToCart={onAddToCart}
+                        onEdit={(id) => onOpenAdmin(id)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div
+              aria-live="polite"
+              className="mt-7 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3"
+            >
+              {filteredCatalog.map((item) => (
+                <ProductCard
+                  key={item.id}
+                  product={item}
+                  locale={locale}
+                  currency={currency}
+                  isOwner={isOwner}
+                  t={t}
+                  onAddToCart={onAddToCart}
+                  onEdit={(id) => onOpenAdmin(id)}
+                />
+              ))}
+            </div>
+          )
         ) : (
           <div className="mt-7 rounded-[3px] border border-white/10 bg-[#171514] p-10 text-center">
             <p className="font-display text-2xl uppercase text-[#f8f4ec]">

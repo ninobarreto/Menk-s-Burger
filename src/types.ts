@@ -8,10 +8,12 @@ export type ProductCategory =
   | 'Internationali'
   | 'Tenders'
   | 'Estudentes'
+  | 'Salada'
+  | 'Sobremesas'
   | 'Bebida'
   | 'Bebida Alcolica'
-  | 'Café'
-  | 'Sucos';
+  | 'Sucos'
+  | 'Café';
 
 export interface Product {
   id: string;

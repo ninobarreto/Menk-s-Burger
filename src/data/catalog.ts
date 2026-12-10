@@ -41,10 +41,12 @@ export const PRODUCT_CATEGORIES: ProductCategory[] = [
   'Internationali',
   'Tenders',
   'Estudentes',
+  'Salada',
+  'Sobremesas',
   'Bebida',
   'Bebida Alcolica',
-  'Café',
   'Sucos',
+  'Café',
 ];
 
 const LEGACY_CATEGORY_MAP: Record<string, ProductCategory> = {
