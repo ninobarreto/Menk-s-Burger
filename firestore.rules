@@ -1,0 +1,211 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Security Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true && (
+          request.auth.token.email == 'ninobarreto@gmail.com' ||
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidCategory(cat) {
+      return cat in [
+        'Classica',
+        'Chicken',
+        'Toscano',
+        'Internationali',
+        'Tenders',
+        'Estudentes',
+        'Salada',
+        'Sobremesas',
+        'Bebida',
+        'Bebida Alcolica',
+        'Sucos',
+        'Café'
+      ];
+    }
+
+    function isValidProduct(data, productId) {
+      return data.keys().hasAll([
+          'id', 'name', 'category', 'badge', 'description', 'image', 'price', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'category', 'badge', 'description', 'image', 'price', 'sortOrder', 'updatedAt'
+        ]) &&
+        data.id == productId &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.category is string && isValidCategory(data.category) &&
+        data.badge is string && data.badge.size() <= 40 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.image is string && data.image.size() <= 400000 &&
+        (data.price == null || (data.price is number && data.price > 0 && data.price <= 10000)) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidOrder(data, orderId) {
+      return data.keys().hasAll([
+          'id', 'protocol', 'createdAt', 'updatedAt', 'dateKey', 'mode',
+          'tableNumber', 'customerName', 'customerPhone', 'customerEmail',
+          'address', 'notes', 'items', 'total', 'paymentMethod', 'paymentStatus', 'paidAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'protocol', 'createdAt', 'updatedAt', 'dateKey', 'mode',
+          'tableNumber', 'customerName', 'customerPhone', 'customerEmail',
+          'address', 'notes', 'items', 'total', 'paymentMethod', 'paymentStatus', 'paidAt'
+        ]) &&
+        data.id == orderId &&
+        isValidId(data.id) &&
+        data.protocol is string && data.protocol.size() >= 1 && data.protocol.size() <= 64 &&
+        data.createdAt is timestamp &&
+        data.updatedAt == request.time &&
+        data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^\\d{4}-\\d{2}-\\d{2}$') &&
+        data.mode is string && data.mode in ['mesa', 'retirada', 'delivery'] &&
+        data.tableNumber is string && data.tableNumber.size() <= 24 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() <= 30 &&
+        data.customerEmail is string && data.customerEmail.size() <= 120 &&
+        data.address is string && data.address.size() <= 250 &&
+        data.notes is string && data.notes.size() <= 500 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+        data.items[0] is map &&
+        data.items[0].name is string && data.items[0].name.size() >= 1 && data.items[0].name.size() <= 100 &&
+        data.items[0].qty is number && data.items[0].qty >= 1 && data.items[0].qty <= 99 &&
+        data.items[0].unitPrice is number && data.items[0].unitPrice > 0 && data.items[0].unitPrice <= 10000 &&
+        data.items[0].lineTotal is number && data.items[0].lineTotal > 0 && data.items[0].lineTotal <= 100000 &&
+        data.total is number && data.total > 0 && data.total <= 100000 &&
+        data.paymentMethod is string && data.paymentMethod in ['paypal', 'mesa'] &&
+        data.paymentStatus is string && data.paymentStatus in ['pendente', 'pago'] &&
+        (data.paidAt == null || (data.paidAt is string && data.paidAt.size() <= 40));
+    }
+
+    function isValidTable(data, tableId) {
+      return data.keys().hasAll(['tableNumber', 'occupied', 'activeOrderId', 'updatedAt']) &&
+        data.keys().hasOnly(['tableNumber', 'occupied', 'activeOrderId', 'updatedAt']) &&
+        isValidId(tableId) &&
+        data.tableNumber is string && data.tableNumber.size() >= 1 && data.tableNumber.size() <= 24 &&
+        data.tableNumber.matches('^[a-zA-Z0-9_\\- ]+$') &&
+        data.occupied is bool &&
+        data.activeOrderId is string && data.activeOrderId.size() <= 64 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidStoreSettings(data) {
+      return data.keys().hasAll([
+          'paypalHostedButtonId', 'paypalPaymentUrl', 'currency', 'catalogInitialized', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'paypalHostedButtonId', 'paypalPaymentUrl', 'currency', 'catalogInitialized', 'updatedAt'
+        ]) &&
+        data.paypalHostedButtonId is string && data.paypalHostedButtonId.size() <= 64 &&
+        data.paypalPaymentUrl is string && data.paypalPaymentUrl.size() <= 300 &&
+        data.currency is string && data.currency in ['EUR', 'USD'] &&
+        data.catalogInitialized is bool &&
+        data.updatedAt == request.time;
+    }
+
+    // --- Collection: /products/{productId} (Public menu catalog; admin-only writes) ---
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+      allow create: if isAdmin() && isValidId(productId) && isValidProduct(incoming(), productId);
+      allow update: if isAdmin() && isValidId(productId) && isValidProduct(incoming(), productId) &&
+        incoming().id == existing().id &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'category', 'badge', 'description', 'image', 'price', 'sortOrder', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    // --- Collection: /orders/{orderId} (PII protected; admin-only reads/updates/deletes) ---
+    match /orders/{orderId} {
+      allow get: if isAdmin() && isValidId(orderId);
+      allow list: if isAdmin();
+      allow create: if isValidId(orderId) &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().createdAt == request.time &&
+        incoming().paymentStatus == 'pendente' &&
+        incoming().paidAt == null;
+      allow update: if isAdmin() &&
+        isValidId(orderId) &&
+        isValidOrder(incoming(), orderId) &&
+        incoming().id == existing().id &&
+        incoming().protocol == existing().protocol &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'paymentStatus', 'paidAt', 'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    // --- Collection: /tables/{tableId} (Public non-PII occupancy; atomic guest lock; admin-only release) ---
+    match /tables/{tableId} {
+      allow get: if isValidId(tableId);
+      allow list: if true;
+      allow create: if isValidId(tableId) && isValidTable(incoming(), tableId) && (
+        isAdmin() ||
+        (
+          incoming().occupied == true &&
+          isValidId(incoming().activeOrderId) &&
+          existsAfter(/databases/$(database)/documents/orders/$(incoming().activeOrderId))
+        )
+      );
+      allow update: if isValidId(tableId) && isValidTable(incoming(), tableId) &&
+        incoming().tableNumber == existing().tableNumber && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['occupied', 'activeOrderId', 'updatedAt'])) ||
+          (
+            existing().occupied == false &&
+            incoming().occupied == true &&
+            isValidId(incoming().activeOrderId) &&
+            existsAfter(/databases/$(database)/documents/orders/$(incoming().activeOrderId)) &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['occupied', 'activeOrderId', 'updatedAt'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(tableId);
+    }
+
+    // --- Collection: /settings/{settingId} (Public storefront config; admin-only writes) ---
+    match /settings/{settingId} {
+      allow get: if settingId == 'store';
+      allow list: if false;
+      allow create: if isAdmin() && settingId == 'store' && isValidStoreSettings(incoming());
+      allow update: if isAdmin() && settingId == 'store' && isValidStoreSettings(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'paypalHostedButtonId', 'paypalPaymentUrl', 'currency', 'catalogInitialized', 'updatedAt'
+        ]);
+      allow delete: if false;
+    }
+
+    // --- Collection: /admins/{uid} (Read own doc only; never client-writable) ---
+    match /admins/{uid} {
+      allow get: if isSignedIn() && isValidId(uid) && (request.auth.uid == uid || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

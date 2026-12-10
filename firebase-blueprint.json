@@ -1,0 +1,264 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A menu product sold by Menk's Burger, publicly readable by customers and managed exclusively by the restaurant owner.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Classica",
+            "Chicken",
+            "Toscano",
+            "Internationali",
+            "Tenders",
+            "Estudentes",
+            "Salada",
+            "Sobremesas",
+            "Bebida",
+            "Bebida Alcolica",
+            "Sucos",
+            "Café"
+          ]
+        },
+        "badge": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "image": {
+          "type": "string",
+          "maxLength": 400000
+        },
+        "price": {
+          "type": "number",
+          "description": "Unit price in active currency or null for On Request items."
+        },
+        "sortOrder": {
+          "type": "number",
+          "description": "Display ordering index within the menu."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest update."
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "category",
+        "badge",
+        "description",
+        "image",
+        "price",
+        "sortOrder",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order recorded for cashier tracking. Contains customer PII so read/update/delete are strictly restricted to the verified store admin.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "protocol": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "dateKey": {
+          "type": "string",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["mesa", "retirada", "delivery"]
+        },
+        "tableNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "customerPhone": {
+          "type": "string",
+          "maxLength": 30
+        },
+        "customerEmail": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 250
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded list of ordered items (1 to 50 items)."
+        },
+        "total": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["paypal", "mesa"]
+        },
+        "paymentStatus": {
+          "type": "string",
+          "enum": ["pendente", "pago"]
+        },
+        "paidAt": {
+          "type": "string",
+          "maxLength": 40
+        }
+      },
+      "required": [
+        "id",
+        "protocol",
+        "createdAt",
+        "updatedAt",
+        "dateKey",
+        "mode",
+        "tableNumber",
+        "customerName",
+        "customerPhone",
+        "customerEmail",
+        "address",
+        "notes",
+        "items",
+        "total",
+        "paymentMethod",
+        "paymentStatus",
+        "paidAt"
+      ]
+    },
+    "TableStatus": {
+      "title": "TableStatus",
+      "description": "Public non-PII occupancy status for restaurant tables so guests can see free vs occupied tables without exposing customer data.",
+      "type": "object",
+      "properties": {
+        "tableNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[a-zA-Z0-9_\\- ]+$"
+        },
+        "occupied": {
+          "type": "boolean"
+        },
+        "activeOrderId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["tableNumber", "occupied", "activeOrderId", "updatedAt"]
+    },
+    "StoreSettings": {
+      "title": "StoreSettings",
+      "description": "Public storefront configuration (PayPal Hosted Button ID, PayPal payment link, currency, seed flag). Writable only by the verified store admin.",
+      "type": "object",
+      "properties": {
+        "paypalHostedButtonId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "paypalPaymentUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["EUR", "USD"]
+        },
+        "catalogInitialized": {
+          "type": "boolean"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "paypalHostedButtonId",
+        "paypalPaymentUrl",
+        "currency",
+        "catalogInitialized",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Optional additional admin accounts provisioned via Firebase Console.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly readable menu catalog items; admin-only create, update, and delete."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer orders containing PII; customers may create pending orders, while only verified admins can read, list, update payment status, or delete."
+    },
+    "/tables/{tableId}": {
+      "schema": { "$ref": "#/entities/TableStatus" },
+      "description": "Public non-PII table occupancy indicators; guests may atomically occupy a free table with an order, and only verified admins can release tables."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/StoreSettings" },
+      "description": "Storefront public configuration document (/settings/store); publicly readable via get, admin-only write."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Admin role lookup collection; read-only for the authenticated user checking their own admin document, never writable from client SDK."
+    }
+  }
+}

@@ -124,26 +124,16 @@ export interface Translations {
   ownerAuth: {
     modalTitle: string;
     modalSubtitle: string;
-    usernameLabel: string;
-    usernamePlaceholder: string;
-    passwordLabel: string;
-    passwordPlaceholder: string;
-    showPassword: string;
-    hidePassword: string;
-    submit: string;
+    googleSignInButton: string;
+    signingIn: string;
+    googleSignInError: string;
+    switchAccount: string;
     cancel: string;
     closeAria: string;
     invalidCredentials: string;
     logoutButton: string;
-    changePasswordToggle: string;
-    newPasswordLabel: string;
-    confirmPasswordLabel: string;
-    savePasswordButton: string;
-    passwordMinLengthError: string;
-    passwordMismatchError: string;
     toastLoggedIn: string;
     toastLoggedOut: string;
-    toastPasswordUpdated: string;
   };
   cart: {
     title: string;
@@ -203,6 +193,7 @@ export interface Translations {
     errContact: string;
     errAddress: string;
     errPayPal: string;
+    errOrderSave: string;
     previewLabel: string;
     copySummary: string;
     copied: string;
@@ -220,9 +211,12 @@ export interface Translations {
   admin: {
     title: string;
     closeAria: string;
-    warningPrefix: string;
-    warningBeforeCode: string;
-    warningAfterCode: string;
+    cloudSyncedBanner: string;
+    cloudPendingBanner: (count: number) => string;
+    syncLocalButton: (count: number) => string;
+    syncingLocalButton: string;
+    toastLocalSynced: (count: number) => string;
+    toastSaveError: string;
     editTitle: string;
     newTitle: string;
     cancelEdit: string;
@@ -240,6 +234,7 @@ export interface Translations {
     previewAlt: string;
     saveChanges: string;
     saveProduct: string;
+    savingProduct: string;
     clear: string;
     registeredTitle: (count: number) => string;
     noProducts: string;
@@ -402,7 +397,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       subtitle:
         'Build your order below and confirm via WhatsApp. Ask our team about daily flavors and availability.',
       ownerPrompt:
-        'Owner mode active: edit menu items, prices, and photos directly in this browser.',
+        'Owner mode active: menu items, prices, and photos sync automatically across all devices.',
       ownerButton: 'Edit menu',
       ownerLogout: 'Log out',
       filterAria: 'Filter menu by category',
@@ -522,28 +517,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     ownerAuth: {
       modalTitle: 'Owner access',
       modalSubtitle:
-        'Enter your administrator username and password to manage the menu, tables, and daily cashier.',
-      usernameLabel: 'Username',
-      usernamePlaceholder: 'Enter username',
-      passwordLabel: 'Password',
-      passwordPlaceholder: 'Enter password',
-      showPassword: 'Show password',
-      hidePassword: 'Hide password',
-      submit: 'Sign in',
+        'Sign in with the store owner Google account to manage the live menu, tables, and daily cashier across all devices.',
+      googleSignInButton: 'Sign in with Google',
+      signingIn: 'Signing in...',
+      googleSignInError:
+        'Could not complete Google sign-in. Allow popups for this site and try again.',
+      switchAccount: 'Sign out & switch Google account',
       cancel: 'Cancel',
       closeAria: 'Close owner access',
       invalidCredentials:
-        'Invalid username or password. Only the owner can access menu and cashier management.',
+        'This Google account does not have owner permission for Menk’s Burger.',
       logoutButton: 'Exit owner mode',
-      changePasswordToggle: 'Change password',
-      newPasswordLabel: 'New password (min. 4 characters)',
-      confirmPasswordLabel: 'Confirm new password',
-      savePasswordButton: 'Update password',
-      passwordMinLengthError: 'The new password must be at least 4 characters long.',
-      passwordMismatchError: 'The entered passwords do not match.',
       toastLoggedIn: 'Owner mode enabled.',
       toastLoggedOut: 'Owner session ended.',
-      toastPasswordUpdated: 'Owner password updated in this browser.',
     },
     cart: {
       title: 'My order',
@@ -614,6 +600,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errAddress: 'For delivery, fill in street/avenue, number, and neighborhood.',
       errPayPal:
         'Check the PayPal payment acknowledgment box to close your order.',
+      errOrderSave:
+        'Could not save your order right now. Please check your connection and try again.',
       previewLabel: 'Order summary',
       copySummary: 'Copy summary',
       copied: 'Copied',
@@ -633,10 +621,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     admin: {
       title: 'Owner area',
       closeAria: 'Close owner panel',
-      warningPrefix: 'Important:',
-      warningBeforeCode: 'changes are saved only in this browser (',
-      warningAfterCode:
-        '). Product, order, and password changes do not automatically sync across devices. Set real prices, descriptions, and photos before sharing the menu.',
+      cloudSyncedBanner:
+        'Cloud sync active: every menu, table, and PayPal change publishes automatically to Vercel and all customer devices.',
+      cloudPendingBanner: (count) =>
+        `Found ${count} menu items saved locally in this browser that are not yet published in the cloud. Click below to upload them so Vercel and all devices show the full menu.`,
+      syncLocalButton: (count) => `Publish local menu to cloud (${count} items)`,
+      syncingLocalButton: 'Publishing to cloud...',
+      toastLocalSynced: (count) =>
+        `${count} products published to the cloud! All devices and Vercel are now in sync.`,
+      toastSaveError: 'Could not save to cloud. Check your connection and try again.',
       editTitle: 'Edit product',
       newTitle: 'New product',
       cancelEdit: 'Cancel edit',
@@ -654,6 +647,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       previewAlt: 'Product photo preview',
       saveChanges: 'Save changes',
       saveProduct: 'Save product',
+      savingProduct: 'Saving...',
       clear: 'Clear',
       registeredTitle: (count) => `Menu products (${count})`,
       noProducts: 'No products added yet.',
@@ -665,8 +659,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errNameRequired: 'Please enter the product name.',
       errInvalidPrice:
         'Enter a price greater than zero or leave blank for "On request".',
-      toastUpdated: (name) => `"${name}" updated on the menu.`,
-      toastCreated: (name) => `"${name}" added to the menu.`,
+      toastUpdated: (name) => `"${name}" updated on the live menu.`,
+      toastCreated: (name) => `"${name}" published to the live menu.`,
     },
     confirm: {
       deleteTitle: 'Delete product?',
@@ -823,7 +817,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       subtitle:
         'Componi il tuo ordine qui sotto e invialo su WhatsApp. Chiedi al team i gusti del giorno e la disponibilità.',
       ownerPrompt:
-        'Modalità titolare attiva: aggiorna piatti, prezzi e foto del menù direttamente da questo browser.',
+        'Modalità titolare attiva: piatti, prezzi e foto si sincronizzano automaticamente nel cloud su tutti i dispositivi.',
       ownerButton: 'Modifica menù',
       ownerLogout: 'Esci',
       filterAria: 'Filtra il menù per categoria',
@@ -943,28 +937,19 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     ownerAuth: {
       modalTitle: 'Accesso titolare',
       modalSubtitle:
-        'Inserisci nome utente e password di amministratore per accedere alla gestione del menù e dei prodotti.',
-      usernameLabel: 'Utente',
-      usernamePlaceholder: 'Inserisci utente',
-      passwordLabel: 'Password',
-      passwordPlaceholder: 'Inserisci password',
-      showPassword: 'Mostra password',
-      hidePassword: 'Nascondi password',
-      submit: 'Accedi',
+        'Accedi con l’account Google del titolare per gestire il menù online, i tavoli e la cassa su tutti i dispositivi.',
+      googleSignInButton: 'Accedi con Google',
+      signingIn: 'Accesso in corso...',
+      googleSignInError:
+        'Impossibile completare l’accesso con Google. Consenti i popup e riprova.',
+      switchAccount: 'Esci e cambia account Google',
       cancel: 'Annulla',
       closeAria: 'Chiudi accesso titolare',
       invalidCredentials:
-        'Utente o password non validi. Solo il titolare può accedere alla gestione del menù.',
+        'Questo account Google non ha i permessi di titolare per Menk’s Burger.',
       logoutButton: 'Esci dalla modalità titolare',
-      changePasswordToggle: 'Cambia password',
-      newPasswordLabel: 'Nuova password (min. 4 caratteri)',
-      confirmPasswordLabel: 'Conferma nuova password',
-      savePasswordButton: 'Aggiorna password',
-      passwordMinLengthError: 'La nuova password deve avere almeno 4 caratteri.',
-      passwordMismatchError: 'Le password inserite non coincidono.',
       toastLoggedIn: 'Modalità titolare attivata.',
       toastLoggedOut: 'Sessione titolare terminata.',
-      toastPasswordUpdated: 'Password del titolare aggiornata in questo browser.',
     },
     cart: {
       title: 'Il mio ordine',
@@ -1035,6 +1020,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errAddress: 'Per la consegna, compila via/viale, civico e quartiere.',
       errPayPal:
         'Seleziona la conferma sul pagamento tramite PayPal per chiudere la comanda.',
+      errOrderSave:
+        'Impossibile salvare l’ordine in questo momento. Controlla la connessione e riprova.',
       previewLabel: 'Riepilogo ordine',
       copySummary: 'Copia riepilogo',
       copied: 'Copiato',
@@ -1054,10 +1041,15 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
     admin: {
       title: 'Area titolare',
       closeAria: 'Chiudi pannello titolare',
-      warningPrefix: 'Importante:',
-      warningBeforeCode: 'le modifiche vengono salvate solo in questo browser (',
-      warningAfterCode:
-        '). Le modifiche ai prodotti e alla password non si sincronizzano automaticamente tra dispositivi. Imposta prezzi, descrizioni e foto reali prima di condividere il menù.',
+      cloudSyncedBanner:
+        'Sincronizzazione cloud attiva: ogni modifica al menù, ai tavoli e a PayPal si aggiorna subito su Vercel e su tutti i dispositivi.',
+      cloudPendingBanner: (count) =>
+        `Trovati ${count} prodotti salvati localmente in questo browser non ancora pubblicati nel cloud. Clicca sotto per pubblicarli su Vercel e su tutti i dispositivi.`,
+      syncLocalButton: (count) => `Pubblica menù locale nel cloud (${count} prodotti)`,
+      syncingLocalButton: 'Pubblicazione nel cloud...',
+      toastLocalSynced: (count) =>
+        `${count} prodotti pubblicati nel cloud! Vercel e tutti i dispositivi sono ora sincronizzati.`,
+      toastSaveError: 'Impossibile salvare nel cloud. Controlla la connessione e riprova.',
       editTitle: 'Modifica prodotto',
       newTitle: 'Nuovo prodotto',
       cancelEdit: 'Annulla modifica',
@@ -1075,6 +1067,7 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       previewAlt: 'Anteprima foto del prodotto',
       saveChanges: 'Salva modifiche',
       saveProduct: 'Salva prodotto',
+      savingProduct: 'Salvataggio...',
       clear: 'Pulisci',
       registeredTitle: (count) => `Prodotti nel menù (${count})`,
       noProducts: 'Nessun prodotto inserito.',
@@ -1086,8 +1079,8 @@ export const TRANSLATIONS: Record<Locale, Translations> = {
       errNameRequired: 'Inserisci il nome del prodotto.',
       errInvalidPrice:
         'Inserisci un prezzo maggiore di zero oppure lascia vuoto per "Su richiesta".',
-      toastUpdated: (name) => `"${name}" aggiornato nel menù.`,
-      toastCreated: (name) => `"${name}" aggiunto al menù.`,
+      toastUpdated: (name) => `"${name}" aggiornato nel menù online.`,
+      toastCreated: (name) => `"${name}" pubblicato nel menù online.`,
     },
     confirm: {
       deleteTitle: 'Eliminare prodotto?',

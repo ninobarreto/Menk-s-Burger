@@ -1,31 +1,31 @@
-import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, Eye, EyeOff, Lock, X } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { AlertCircle, Lock, LogIn, X } from 'lucide-react';
 import type { Translations } from '../i18n/translations';
 
 interface OwnerLoginModalProps {
   open: boolean;
   t: Translations['ownerAuth'];
+  signedInEmail: string | null;
   onClose: () => void;
-  onAuthenticate: (username: string, password: string) => boolean;
+  onGoogleSignIn: () => Promise<'ok' | 'unauthorized' | 'cancelled' | 'error'>;
+  onSignOut: () => Promise<void>;
 }
 
 export function OwnerLoginModal({
   open,
   t,
+  signedInEmail,
   onClose,
-  onAuthenticate,
+  onGoogleSignIn,
+  onSignOut,
 }: OwnerLoginModalProps) {
-  const [username, setUsername] = useState('');
-  const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!open) return;
-    setUsername('');
-    setPassword('');
-    setShowPassword(false);
     setError(null);
+    setSubmitting(false);
 
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -36,14 +36,19 @@ export function OwnerLoginModal({
 
   if (!open) return null;
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const ok = onAuthenticate(username.trim(), password);
-    if (!ok) {
-      setError(t.invalidCredentials);
-      return;
-    }
+  const handleSignIn = async () => {
+    setSubmitting(true);
     setError(null);
+    try {
+      const result = await onGoogleSignIn();
+      if (result === 'unauthorized') {
+        setError(t.invalidCredentials);
+      } else if (result === 'error') {
+        setError(t.googleSignInError);
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -83,69 +88,23 @@ export function OwnerLoginModal({
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4 p-6">
+        <div className="space-y-4 p-6">
           <p className="text-xs leading-relaxed text-[#5c544c]">
             {t.modalSubtitle}
           </p>
 
-          <div>
-            <label
-              htmlFor="ownerUsername"
-              className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#574f47]"
-            >
-              {t.usernameLabel}
-            </label>
-            <input
-              id="ownerUsername"
-              type="text"
-              required
-              autoComplete="username"
-              autoFocus
-              value={username}
-              onChange={(e) => {
-                setUsername(e.target.value);
-                if (error) setError(null);
-              }}
-              placeholder={t.usernamePlaceholder}
-              className="h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-white px-3 text-sm text-[#211d1a]"
-            />
-          </div>
-
-          <div>
-            <label
-              htmlFor="ownerPassword"
-              className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#574f47]"
-            >
-              {t.passwordLabel}
-            </label>
-            <div className="relative">
-              <input
-                id="ownerPassword"
-                type={showPassword ? 'text' : 'password'}
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (error) setError(null);
-                }}
-                placeholder={t.passwordPlaceholder}
-                className="h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-white pl-3 pr-10 text-sm text-[#211d1a]"
-              />
+          {signedInEmail && (
+            <div className="rounded-[2px] border border-[#d6c29d] bg-[#fdf5e6] p-3 text-xs text-[#5c4521]">
+              <p className="font-semibold">{signedInEmail}</p>
               <button
                 type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? t.hidePassword : t.showPassword}
-                className="absolute right-2 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-[2px] text-[#6a6258] hover:text-[#211d1a]"
+                onClick={() => void onSignOut()}
+                className="mt-1.5 text-[11px] font-extrabold uppercase tracking-[0.06em] text-[#a23e1e] hover:underline"
               >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
+                {t.switchAccount}
               </button>
             </div>
-          </div>
+          )}
 
           {error && (
             <div
@@ -157,22 +116,26 @@ export function OwnerLoginModal({
             </div>
           )}
 
-          <div className="flex items-center justify-end gap-2.5 pt-2">
+          <div className="flex flex-col gap-2.5 pt-1">
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={() => void handleSignIn()}
+              className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-[3px] bg-[#f5a623] px-5 text-xs font-extrabold uppercase tracking-[0.07em] text-[#23190e] transition-colors hover:bg-[#ffc34f] disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <LogIn className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span>{submitting ? t.signingIn : t.googleSignInButton}</span>
+            </button>
+
             <button
               type="button"
               onClick={onClose}
-              className="h-10 rounded-[3px] border border-[#cfc6ba] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-[#3a332d] transition-colors hover:bg-[#e9e2d7]"
+              className="h-10 w-full rounded-[3px] border border-[#cfc6ba] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-[#3a332d] transition-colors hover:bg-[#e9e2d7]"
             >
               {t.cancel}
             </button>
-            <button
-              type="submit"
-              className="h-10 rounded-[3px] bg-[#f5a623] px-5 text-xs font-extrabold uppercase tracking-[0.07em] text-[#23190e] transition-colors hover:bg-[#ffc34f]"
-            >
-              {t.submit}
-            </button>
           </div>
-        </form>
+        </div>
       </div>
     </div>
   );

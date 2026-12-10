@@ -63,7 +63,7 @@ interface CartDrawerProps {
   onRemoveItem: (productId: string) => void;
   onClearCart: () => void;
   onUpdateCustomer: (patch: Partial<CustomerInfo>) => void;
-  onRecordOrder: (order: OrderRecord) => void;
+  onRecordOrder: (order: OrderRecord) => Promise<void> | void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'error') => void;
 }
 
@@ -135,7 +135,7 @@ export function CartDrawer({
     return true;
   };
 
-  const handleGenerateOrder = () => {
+  const handleGenerateOrder = async () => {
     if (cart.length === 0) {
       setValidationError(t.errEmptyCart);
       return;
@@ -188,10 +188,15 @@ export function CartDrawer({
       customer,
       locale,
       (prod) => getLocalizedProduct(prod, locale, SEED_CATALOG_MAP).name,
-      orderPreview?.protocol,
+      undefined,
       currency
     );
-    onRecordOrder(payload.record);
+    try {
+      await onRecordOrder(payload.record);
+    } catch {
+      setValidationError(t.errOrderSave);
+      return;
+    }
     setOrderPreview({
       protocol: payload.protocol,
       message: payload.message,

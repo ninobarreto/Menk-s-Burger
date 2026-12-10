@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebase/auth';
 import { AdminModal } from './components/AdminModal';
 import { CartDrawer } from './components/CartDrawer';
 import { ConfirmDialog } from './components/ConfirmDialog';
@@ -12,6 +13,7 @@ import { MenuSection } from './components/MenuSection';
 import { OwnerLoginModal } from './components/OwnerLoginModal';
 import { StoryAndReviewsSection } from './components/StoryAndReviewsSection';
 import { SEED_CATALOG_MAP } from './data/catalog';
+import { auth, checkIsAdminUser, googleProvider } from './firebase';
 import { useMenksStore } from './hooks/useMenksStore';
 import { getLocalizedProduct, TRANSLATIONS } from './i18n/translations';
 import type { Currency, Locale, OrderRecord, Product, ToastMessage } from './types';
@@ -23,16 +25,6 @@ type PendingConfirm =
   | null;
 
 const LOCALE_STORAGE_KEY = 'menks_locale_v3';
-const CURRENCY_STORAGE_KEY = 'menks_currency_v1';
-const OWNER_CREDS_STORAGE_KEY = 'menks_owner_creds';
-const OWNER_SESSION_STORAGE_KEY = 'menks_owner_session';
-const DEFAULT_OWNER_USER = 'admin';
-const DEFAULT_OWNER_PASS = 'menks2026';
-
-interface OwnerCredentials {
-  username: string;
-  password: string;
-}
 
 function readInitialLocale(): Locale {
   try {
@@ -44,42 +36,25 @@ function readInitialLocale(): Locale {
   return 'it';
 }
 
-function readInitialCurrency(): Currency {
-  try {
-    const saved = localStorage.getItem(CURRENCY_STORAGE_KEY);
-    if (saved === 'EUR' || saved === 'USD') return saved;
-  } catch {
-    // Ignore storage read errors
-  }
-  return 'EUR';
-}
-
-function readOwnerCredentials(): OwnerCredentials {
-  try {
-    const raw = localStorage.getItem(OWNER_CREDS_STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as Partial<OwnerCredentials>;
-      if (parsed.username && parsed.password) {
-        return { username: parsed.username, password: parsed.password };
-      }
-    }
-  } catch {
-    // Ignore storage read errors
-  }
-  return { username: DEFAULT_OWNER_USER, password: DEFAULT_OWNER_PASS };
-}
-
-function readOwnerSession(): boolean {
-  try {
-    return sessionStorage.getItem(OWNER_SESSION_STORAGE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
 export default function App() {
+  const [authReady, setAuthReady] = useState(false);
+  const [authUser, setAuthUser] = useState<User | null>(null);
+  const [isOwner, setIsOwner] = useState(false);
+
+  const [locale, setLocale] = useState<Locale>(readInitialLocale);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
+  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
+  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+
   const {
     catalog,
+    cloudProductCount,
+    localUnsyncedCount,
+    syncingCloud,
+    currency,
     cart,
     customer,
     orders,
@@ -94,28 +69,39 @@ export default function App() {
     saveProduct,
     deleteProduct,
     restoreCatalog,
+    syncLocalCatalogToCloud,
     updateCustomer,
     recordOrder,
     toggleOrderPaid,
     closeTableAccount,
     deleteOrder,
     updatePayPalConfig,
-  } = useMenksStore();
-
-  const [locale, setLocale] = useState<Locale>(readInitialLocale);
-  const [currency, setCurrency] = useState<Currency>(readInitialCurrency);
-  const [ownerCreds, setOwnerCreds] = useState<OwnerCredentials>(
-    readOwnerCredentials
-  );
-  const [isOwner, setIsOwner] = useState<boolean>(readOwnerSession);
-  const [loginOpen, setLoginOpen] = useState(false);
-  const [cartOpen, setCartOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
-  const [editingProductId, setEditingProductId] = useState<string | null>(null);
-  const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm>(null);
-  const [toasts, setToasts] = useState<ToastMessage[]>([]);
+    updateStoreCurrency,
+  } = useMenksStore({ authReady, isOwner });
 
   const t = TRANSLATIONS[locale];
+
+  // Subscribe to Firebase Auth state and verify admin permissions
+  useEffect(() => {
+    let active = true;
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+      setAuthUser(user);
+      if (!user) {
+        setIsOwner(false);
+        setAuthReady(true);
+        return;
+      }
+      void checkIsAdminUser(user).then((adminOk) => {
+        if (!active) return;
+        setIsOwner(adminOk);
+        setAuthReady(true);
+      });
+    });
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, []);
 
   useEffect(() => {
     document.documentElement.lang = locale === 'it' ? 'it' : 'en';
@@ -130,14 +116,12 @@ export default function App() {
     }
   }, []);
 
-  const handleChangeCurrency = useCallback((next: Currency) => {
-    setCurrency(next);
-    try {
-      localStorage.setItem(CURRENCY_STORAGE_KEY, next);
-    } catch {
-      // Ignore storage write errors
-    }
-  }, []);
+  const handleChangeCurrency = useCallback(
+    (next: Currency, persistToCloud = false) => {
+      void updateStoreCurrency(next, persistToCloud);
+    },
+    [updateStoreCurrency]
+  );
 
   const notify = useCallback(
     (text: string, tone: ToastMessage['tone'] = 'info') => {
@@ -145,7 +129,7 @@ export default function App() {
       setToasts((prev) => [...prev.slice(-2), { id, text, tone }]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((item) => item.id !== id));
-      }, 2800);
+      }, 3000);
     },
     []
   );
@@ -216,74 +200,77 @@ export default function App() {
     };
   }, [handleOpenOwnerArea]);
 
-  const handleOwnerAuthenticate = useCallback(
-    (username: string, password: string): boolean => {
-      const valid =
-        username.toLowerCase() === ownerCreds.username.toLowerCase() &&
-        password === ownerCreds.password;
-      if (!valid) return false;
-
-      setIsOwner(true);
-      try {
-        sessionStorage.setItem(OWNER_SESSION_STORAGE_KEY, '1');
-      } catch {
-        // Ignore storage write errors
+  const handleGoogleSignIn = useCallback(async (): Promise<
+    'ok' | 'unauthorized' | 'cancelled' | 'error'
+  > => {
+    try {
+      const cred = await signInWithPopup(auth, googleProvider);
+      const adminOk = await checkIsAdminUser(cred.user);
+      if (!adminOk) {
+        setIsOwner(false);
+        return 'unauthorized';
       }
+      setIsOwner(true);
       setLoginOpen(false);
       setEditingProductId(null);
       setAdminOpen(true);
       notify(t.ownerAuth.toastLoggedIn, 'success');
-      return true;
-    },
-    [notify, ownerCreds.password, ownerCreds.username, t.ownerAuth.toastLoggedIn]
-  );
+      return 'ok';
+    } catch (error) {
+      const code =
+        typeof error === 'object' && error && 'code' in error
+          ? String((error as { code?: unknown }).code)
+          : '';
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request'
+      ) {
+        return 'cancelled';
+      }
+      return 'error';
+    }
+  }, [notify, t.ownerAuth.toastLoggedIn]);
 
-  const handleOwnerLogout = useCallback(() => {
+  const handleOwnerLogout = useCallback(async () => {
+    try {
+      await signOut(auth);
+    } catch {
+      // Ignore sign-out errors
+    }
     setIsOwner(false);
     setAdminOpen(false);
     setEditingProductId(null);
     clearAdminHash();
-    try {
-      sessionStorage.removeItem(OWNER_SESSION_STORAGE_KEY);
-    } catch {
-      // Ignore storage errors
-    }
     notify(t.ownerAuth.toastLoggedOut, 'info');
   }, [clearAdminHash, notify, t.ownerAuth.toastLoggedOut]);
 
-  const handleChangeOwnerPassword = useCallback(
-    (newPassword: string) => {
-      const updated: OwnerCredentials = {
-        username: ownerCreds.username,
-        password: newPassword,
-      };
-      setOwnerCreds(updated);
-      try {
-        localStorage.setItem(OWNER_CREDS_STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        // Ignore storage write errors
-      }
-      notify(t.ownerAuth.toastPasswordUpdated, 'success');
-    },
-    [notify, ownerCreds.username, t.ownerAuth.toastPasswordUpdated]
-  );
+  const handleSyncLocalToCloud = useCallback(async () => {
+    try {
+      const count = await syncLocalCatalogToCloud();
+      notify(t.admin.toastLocalSynced(count), 'success');
+    } catch {
+      notify(t.admin.toastSaveError, 'error');
+    }
+  }, [notify, syncLocalCatalogToCloud, t.admin]);
 
   const handleToggleOrderPaid = useCallback(
     (order: OrderRecord) => {
-      toggleOrderPaid(order.id);
-      if (order.paymentStatus === 'pago') {
-        notify(t.cashier.toastReopened(order.protocol), 'info');
-      } else {
-        notify(t.cashier.toastMarkedPaid(order.protocol), 'success');
-      }
+      void toggleOrderPaid(order.id).then(() => {
+        if (order.paymentStatus === 'pago') {
+          notify(t.cashier.toastReopened(order.protocol), 'info');
+        } else {
+          notify(t.cashier.toastMarkedPaid(order.protocol), 'success');
+        }
+      });
     },
     [notify, t.cashier, toggleOrderPaid]
   );
 
   const handleCloseTable = useCallback(
     (tableNumber: string) => {
-      closeTableAccount(tableNumber);
-      notify(t.cashier.toastTableClosed(tableNumber), 'success');
+      void closeTableAccount(tableNumber).then(() => {
+        notify(t.cashier.toastTableClosed(tableNumber), 'success');
+      });
     },
     [closeTableAccount, notify, t.cashier]
   );
@@ -312,24 +299,25 @@ export default function App() {
     [addToCart, catalog, locale, notify, t.toasts]
   );
 
-  const handleConfirmAction = () => {
+  const handleConfirmAction = async () => {
     if (!pendingConfirm) return;
-    if (pendingConfirm.kind === 'delete') {
+    const action = pendingConfirm;
+    setPendingConfirm(null);
+    if (action.kind === 'delete') {
       const localizedName = getLocalizedProduct(
-        pendingConfirm.product,
+        action.product,
         locale,
         SEED_CATALOG_MAP
       ).name;
-      deleteProduct(pendingConfirm.product.id);
+      await deleteProduct(action.product.id);
       notify(t.toasts.removedProduct(localizedName), 'info');
-    } else if (pendingConfirm.kind === 'restore') {
-      restoreCatalog();
+    } else if (action.kind === 'restore') {
+      await restoreCatalog();
       notify(t.toasts.restoredCatalog, 'success');
-    } else if (pendingConfirm.kind === 'deleteOrder') {
-      deleteOrder(pendingConfirm.order.id);
-      notify(t.cashier.toastOrderDeleted(pendingConfirm.order.protocol), 'info');
+    } else if (action.kind === 'deleteOrder') {
+      await deleteOrder(action.order.id);
+      notify(t.cashier.toastOrderDeleted(action.order.protocol), 'info');
     }
-    setPendingConfirm(null);
   };
 
   return (
@@ -340,7 +328,7 @@ export default function App() {
         currency={currency}
         t={t.nav}
         onChangeLocale={handleChangeLocale}
-        onChangeCurrency={handleChangeCurrency}
+        onChangeCurrency={(next) => handleChangeCurrency(next, false)}
         onOpenCart={handleOpenCart}
       />
 
@@ -354,7 +342,7 @@ export default function App() {
           t={t.menu}
           onAddToCart={handleAddToCart}
           onOpenAdmin={handleOpenAdmin}
-          onOwnerLogout={handleOwnerLogout}
+          onOwnerLogout={() => void handleOwnerLogout()}
         />
         <HowToOrderSection t={t.steps} />
         <StoryAndReviewsSection story={t.story} reviews={t.reviews} />
@@ -399,24 +387,32 @@ export default function App() {
       <OwnerLoginModal
         open={loginOpen}
         t={t.ownerAuth}
+        signedInEmail={authUser?.email ?? null}
         onClose={() => {
           setLoginOpen(false);
           clearAdminHash();
         }}
-        onAuthenticate={handleOwnerAuthenticate}
+        onGoogleSignIn={handleGoogleSignIn}
+        onSignOut={async () => {
+          await signOut(auth);
+          setIsOwner(false);
+        }}
       />
 
       <AdminModal
         open={adminOpen && isOwner}
         locale={locale}
         currency={currency}
-        onChangeCurrency={handleChangeCurrency}
+        onChangeCurrency={(next) => handleChangeCurrency(next, true)}
         t={t.admin}
         menuT={t.menu}
         ownerAuthT={t.ownerAuth}
         cashierT={t.cashier}
         editingProductId={editingProductId}
         catalog={catalog}
+        cloudProductCount={cloudProductCount}
+        localUnsyncedCount={localUnsyncedCount}
+        syncingCloud={syncingCloud}
         orders={orders}
         paypalConfig={paypalConfig}
         occupiedTables={occupiedTables}
@@ -426,6 +422,7 @@ export default function App() {
           clearAdminHash();
         }}
         onSaveProduct={saveProduct}
+        onSyncLocalToCloud={handleSyncLocalToCloud}
         onRequestDeleteProduct={(product) =>
           setPendingConfirm({ kind: 'delete', product })
         }
@@ -435,9 +432,8 @@ export default function App() {
         onRequestDeleteOrder={(order) =>
           setPendingConfirm({ kind: 'deleteOrder', order })
         }
-        onUpdatePayPalConfig={updatePayPalConfig}
-        onChangePassword={handleChangeOwnerPassword}
-        onLogout={handleOwnerLogout}
+        onUpdatePayPalConfig={(next) => void updatePayPalConfig(next)}
+        onLogout={() => void handleOwnerLogout()}
         onNotify={notify}
       />
 
@@ -476,7 +472,7 @@ export default function App() {
           pendingConfirm?.kind === 'delete' ||
           pendingConfirm?.kind === 'deleteOrder'
         }
-        onConfirm={handleConfirmAction}
+        onConfirm={() => void handleConfirmAction()}
         onCancel={() => setPendingConfirm(null)}
       />
     </div>

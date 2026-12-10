@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, type ChangeEvent, type FormEvent } from 'react';
 import {
   AlertCircle,
-  KeyRound,
+  CloudUpload,
   LogOut,
   Pencil,
   Receipt,
@@ -41,18 +41,21 @@ interface AdminModalProps {
   cashierT: Translations['cashier'];
   editingProductId: string | null;
   catalog: Product[];
+  cloudProductCount: number;
+  localUnsyncedCount: number;
+  syncingCloud: boolean;
   orders: OrderRecord[];
   paypalConfig: PayPalConfig;
   occupiedTables: Record<string, OccupiedTableInfo>;
   onClose: () => void;
-  onSaveProduct: (product: Product) => void;
+  onSaveProduct: (product: Product) => Promise<void>;
+  onSyncLocalToCloud: () => Promise<void>;
   onRequestDeleteProduct: (product: Product) => void;
   onRequestRestoreCatalog: () => void;
   onToggleOrderPaid: (order: OrderRecord) => void;
   onCloseTable: (tableNumber: string) => void;
   onRequestDeleteOrder: (order: OrderRecord) => void;
   onUpdatePayPalConfig: (config: PayPalConfig) => void;
-  onChangePassword: (newPassword: string) => void;
   onLogout: () => void;
   onNotify: (text: string, tone?: 'success' | 'info' | 'error') => void;
 }
@@ -68,18 +71,21 @@ export function AdminModal({
   cashierT,
   editingProductId,
   catalog,
+  cloudProductCount,
+  localUnsyncedCount,
+  syncingCloud,
   orders,
   paypalConfig,
   occupiedTables,
   onClose,
   onSaveProduct,
+  onSyncLocalToCloud,
   onRequestDeleteProduct,
   onRequestRestoreCatalog,
   onToggleOrderPaid,
   onCloseTable,
   onRequestDeleteOrder,
   onUpdatePayPalConfig,
-  onChangePassword,
   onLogout,
   onNotify,
 }: AdminModalProps) {
@@ -94,10 +100,7 @@ export function AdminModal({
   const [uploadedImage, setUploadedImage] = useState<string | null>(null);
   const [existingImage, setExistingImage] = useState<string>(BRAND_IMAGES.logo);
   const [formError, setFormError] = useState<string | null>(null);
-  const [passwordPanelOpen, setPasswordPanelOpen] = useState(false);
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [passwordError, setPasswordError] = useState<string | null>(null);
+  const [savingProduct, setSavingProduct] = useState(false);
 
   const openPendingCount = useMemo(
     () => orders.filter((o) => o.paymentStatus === 'pendente').length,
@@ -133,10 +136,6 @@ export function AdminModal({
 
   useEffect(() => {
     if (!open) return;
-    setPasswordPanelOpen(false);
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError(null);
     if (editingProductId) {
       setActiveTab('menu');
       const target = catalog.find((p) => p.id === editingProductId);
@@ -182,7 +181,7 @@ export function AdminModal({
     reader.readAsDataURL(file);
   };
 
-  const handleSubmit = (e: FormEvent) => {
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     const trimmedName = name.trim();
     if (!trimmedName) {
@@ -204,39 +203,29 @@ export function AdminModal({
     const finalImage =
       uploadedImage || imageUrl.trim() || existingImage || BRAND_IMAGES.logo;
 
-    onSaveProduct({
-      id,
-      name: trimmedName,
-      price: parsedPrice,
-      category,
-      badge: badge.trim(),
-      description: description.trim(),
-      image: finalImage,
-    });
+    setSavingProduct(true);
+    setFormError(null);
+    try {
+      await onSaveProduct({
+        id,
+        name: trimmedName,
+        price: parsedPrice,
+        category,
+        badge: badge.trim(),
+        description: description.trim(),
+        image: finalImage,
+      });
 
-    onNotify(
-      productId ? t.toastUpdated(trimmedName) : t.toastCreated(trimmedName),
-      'success'
-    );
-    resetForm();
-  };
-
-  const handlePasswordSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const trimmed = newPassword.trim();
-    if (trimmed.length < 4) {
-      setPasswordError(ownerAuthT.passwordMinLengthError);
-      return;
+      onNotify(
+        productId ? t.toastUpdated(trimmedName) : t.toastCreated(trimmedName),
+        'success'
+      );
+      resetForm();
+    } catch {
+      setFormError(t.toastSaveError);
+    } finally {
+      setSavingProduct(false);
     }
-    if (trimmed !== confirmPassword.trim()) {
-      setPasswordError(ownerAuthT.passwordMismatchError);
-      return;
-    }
-    onChangePassword(trimmed);
-    setNewPassword('');
-    setConfirmPassword('');
-    setPasswordError(null);
-    setPasswordPanelOpen(false);
   };
 
   return (
@@ -262,19 +251,6 @@ export function AdminModal({
             {t.title}
           </h2>
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setPasswordPanelOpen((prev) => !prev);
-                setPasswordError(null);
-              }}
-              className="inline-flex h-9 items-center gap-1.5 rounded-[3px] border border-white/20 px-3 text-[11px] font-bold uppercase tracking-[0.06em] text-[#e6ddd2] transition-colors hover:border-[#f5a623] hover:text-[#f5a623]"
-            >
-              <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-              <span className="hidden sm:inline">
-                {ownerAuthT.changePasswordToggle}
-              </span>
-            </button>
             <button
               type="button"
               onClick={onLogout}
@@ -371,76 +347,34 @@ export function AdminModal({
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-6">
-          {passwordPanelOpen && (
-            <form
-              onSubmit={handlePasswordSubmit}
-              className="mb-5 rounded-[3px] border border-[#d6c29d] bg-white p-4"
-            >
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
-                <div>
-                  <label
-                    htmlFor="ownerNewPassword"
-                    className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#574f47]"
-                  >
-                    {ownerAuthT.newPasswordLabel}
-                  </label>
-                  <input
-                    id="ownerNewPassword"
-                    type="password"
-                    required
-                    minLength={4}
-                    value={newPassword}
-                    onChange={(e) => {
-                      setNewPassword(e.target.value);
-                      if (passwordError) setPasswordError(null);
-                    }}
-                    className="h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-[#fbf9f5] px-3 text-sm text-[#211d1a]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="ownerConfirmPassword"
-                    className="mb-1 block text-[11px] font-extrabold uppercase tracking-[0.08em] text-[#574f47]"
-                  >
-                    {ownerAuthT.confirmPasswordLabel}
-                  </label>
-                  <input
-                    id="ownerConfirmPassword"
-                    type="password"
-                    required
-                    minLength={4}
-                    value={confirmPassword}
-                    onChange={(e) => {
-                      setConfirmPassword(e.target.value);
-                      if (passwordError) setPasswordError(null);
-                    }}
-                    className="h-10 w-full rounded-[2px] border border-[#d2c9bc] bg-[#fbf9f5] px-3 text-sm text-[#211d1a]"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="h-10 rounded-[3px] bg-[#211d1a] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-[#f5a623] transition-colors hover:bg-[#342e29]"
-                >
-                  {ownerAuthT.savePasswordButton}
-                </button>
-              </div>
-              {passwordError && (
-                <p
-                  role="alert"
-                  className="mt-2.5 flex items-center gap-1.5 text-xs font-semibold text-[#7a2016]"
-                >
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                  <span>{passwordError}</span>
-                </p>
-              )}
-            </form>
+          {localUnsyncedCount > 0 || cloudProductCount === 0 ? (
+            <div className="mb-6 flex flex-col gap-3 rounded-[3px] border border-[#f5a623] bg-[#fdf5e6] p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-xs leading-relaxed text-[#5c4521]">
+                {t.cloudPendingBanner(
+                  localUnsyncedCount > 0 ? localUnsyncedCount : catalog.length
+                )}
+              </p>
+              <button
+                type="button"
+                disabled={syncingCloud}
+                onClick={() => void onSyncLocalToCloud()}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[3px] bg-[#638b25] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition-colors hover:bg-[#6f9c2a] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <CloudUpload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {syncingCloud
+                    ? t.syncingLocalButton
+                    : t.syncLocalButton(
+                        localUnsyncedCount > 0 ? localUnsyncedCount : catalog.length
+                      )}
+                </span>
+              </button>
+            </div>
+          ) : (
+            <div className="mb-6 rounded-[3px] border border-[#638b25]/35 bg-[#f4f9ec] p-3.5 text-xs leading-relaxed text-[#35500e]">
+              {t.cloudSyncedBanner}
+            </div>
           )}
-
-          <div className="mb-6 rounded-[3px] border border-[#d6c29d] bg-[#fdf5e6] p-3.5 text-xs leading-relaxed text-[#5c4521]">
-            <strong>{t.warningPrefix}</strong> {t.warningBeforeCode}
-            <code className="font-mono">localStorage</code>
-            {t.warningAfterCode}
-          </div>
 
           {activeTab === 'cashier' ? (
             <CashierPanel
@@ -647,9 +581,14 @@ export function AdminModal({
               <div className="flex flex-wrap gap-2.5 pt-2">
                 <button
                   type="submit"
-                  className="h-10 flex-1 rounded-[3px] bg-[#638b25] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition-colors hover:bg-[#6f9c2a]"
+                  disabled={savingProduct}
+                  className="h-10 flex-1 rounded-[3px] bg-[#638b25] px-4 text-xs font-extrabold uppercase tracking-[0.07em] text-white transition-colors hover:bg-[#6f9c2a] disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {productId ? t.saveChanges : t.saveProduct}
+                  {savingProduct
+                    ? t.savingProduct
+                    : productId
+                      ? t.saveChanges
+                      : t.saveProduct}
                 </button>
                 <button
                   type="button"
